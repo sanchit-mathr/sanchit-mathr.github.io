@@ -1,0 +1,33 @@
+---
+interface Props {
+  title: string;
+  message: string;
+  primaryLabel?: string;
+  primaryHref?: string;
+  secondaryLabel?: string;
+  secondaryHref?: string;
+}
+
+const { title, message, primaryLabel, primaryHref, secondaryLabel, secondaryHref } = Astro.props;
+---
+
+<div class="surface-card p-6 sm:p-8">
+  <h2 class="text-xl font-semibold mb-2">{title}</h2>
+  <p class="text-[var(--color-text-secondary)] leading-relaxed max-w-2xl">{message}</p>
+  {
+    (primaryLabel && primaryHref) || (secondaryLabel && secondaryHref) ? (
+      <div class="mt-5 flex flex-wrap gap-3">
+        {primaryLabel && primaryHref && (
+          <a href={primaryHref} class="btn-primary text-sm">
+            {primaryLabel}
+          </a>
+        )}
+        {secondaryLabel && secondaryHref && (
+          <a href={secondaryHref} class="btn-secondary text-sm">
+            {secondaryLabel}
+          </a>
+        )}
+      </div>
+    ) : null
+  }
+</div>

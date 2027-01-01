@@ -1,0 +1,57 @@
+---
+interface Props {
+  title: string;
+  description: string;
+  diagram: string;
+  caption?: string;
+}
+
+const { title, description, diagram, caption } = Astro.props;
+const encoded = Buffer.from(diagram.trim(), 'utf8').toString('base64');
+---
+
+<figure class="mermaid-figure" data-mermaid-figure data-diagram-title={title}>
+  <div class="mermaid-toolbar">
+    <span>{title}</span>
+    <div class="flex items-center gap-1.5" data-mermaid-controls hidden>
+      <button type="button" class="code-copy-btn" data-mermaid-zoom="out" title="Zoom out diagram">
+        -<span class="sr-only"> Zoom out diagram</span>
+      </button>
+      <button
+        type="button"
+        class="code-copy-btn"
+        data-mermaid-zoom="reset"
+        title="Reset diagram zoom"
+      >
+        100%<span class="sr-only"> Reset diagram zoom</span>
+      </button>
+      <button type="button" class="code-copy-btn" data-mermaid-zoom="in" title="Zoom in diagram">
+        +<span class="sr-only"> Zoom in diagram</span>
+      </button>
+      <button
+        type="button"
+        class="code-copy-btn"
+        data-mermaid-expand
+        title="Expand diagram fullscreen"
+      >
+        Expand<span class="sr-only"> diagram fullscreen</span>
+      </button>
+    </div>
+  </div>
+  <div
+    class="mermaid-viewport"
+    data-mermaid-viewport
+    data-mermaid-b64={encoded}
+    role="img"
+    aria-label={`${title}: ${description}`}
+  >
+    <pre class="mermaid-source"><code>{diagram.trim()}</code></pre>
+  </div>
+  {
+    (caption || description) && (
+      <figcaption class="px-4 py-2.5 border-t border-[var(--color-border)] text-xs sm:text-sm text-[var(--color-text-secondary)]">
+        {caption ?? description}
+      </figcaption>
+    )
+  }
+</figure>

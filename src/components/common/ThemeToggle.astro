@@ -1,0 +1,93 @@
+<button
+  type="button"
+  data-theme-toggle
+  class="inline-flex items-center justify-center w-9 h-9 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] transition-colors cursor-pointer"
+  aria-label="Toggle color theme"
+  title="Toggle light and dark theme"
+>
+  <svg
+    class="w-[18px] h-[18px] hidden dark:block"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="4"></circle>
+    <path d="M12 2v2"></path>
+    <path d="M12 20v2"></path>
+    <path d="m4.93 4.93 1.41 1.41"></path>
+    <path d="m17.66 17.66 1.41 1.41"></path>
+    <path d="M2 12h2"></path>
+    <path d="M20 12h2"></path>
+    <path d="m6.34 17.66-1.41 1.41"></path>
+    <path d="m19.07 4.93-1.41 1.41"></path>
+  </svg>
+  <svg
+    class="w-[18px] h-[18px] block dark:hidden"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+  </svg>
+</button>
+
+<script>
+  const STORAGE_KEY = 'theme-preference';
+
+  const getEffectiveTheme = (): 'dark' | 'light' => {
+    const attr = document.documentElement.getAttribute('data-theme');
+    return attr === 'dark' ? 'dark' : 'light';
+  };
+
+  const applyTheme = (theme: 'dark' | 'light', persist = false) => {
+    const root = document.documentElement;
+    root.setAttribute('data-theme', theme);
+    root.classList.toggle('dark', theme === 'dark');
+    if (persist) {
+      try {
+        localStorage.setItem(STORAGE_KEY, theme);
+      } catch {
+        // Ignore storage errors (private browsing restrictions)
+      }
+    }
+    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]');
+    const nextLabel = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+    buttons.forEach((btn) => {
+      btn.setAttribute('aria-label', nextLabel);
+      btn.setAttribute('aria-pressed', String(theme === 'dark'));
+      btn.setAttribute('title', nextLabel);
+    });
+    window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
+  };
+
+  const initialTheme = getEffectiveTheme();
+  applyTheme(initialTheme, false);
+
+  document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = getEffectiveTheme() === 'dark' ? 'light' : 'dark';
+      applyTheme(next, true);
+    });
+  });
+
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  media.addEventListener('change', (event) => {
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(STORAGE_KEY);
+    } catch {
+      saved = null;
+    }
+    if (!saved) {
+      applyTheme(event.matches ? 'dark' : 'light', false);
+    }
+  });
+</script>

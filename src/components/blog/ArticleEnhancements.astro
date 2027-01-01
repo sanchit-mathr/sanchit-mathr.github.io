@@ -1,0 +1,284 @@
+<script>
+  const copyText = async (text: string): Promise<boolean> => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        return document.execCommand('copy');
+      } catch {
+        return false;
+      } finally {
+        textarea.remove();
+      }
+    }
+  };
+
+  // Attach copy buttons to standalone Shiki blocks
+  document.querySelectorAll<HTMLPreElement>('pre.astro-code').forEach((pre) => {
+    if (pre.closest('[data-code-wrapper]')) return;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'code-block-wrapper';
+    wrapper.setAttribute('data-code-wrapper', '');
+    pre.parentNode?.insertBefore(wrapper, pre);
+    wrapper.appendChild(pre);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'code-copy-btn code-block-floating-copy';
+    btn.setAttribute('data-copy-code', '');
+    btn.setAttribute('aria-label', 'Copy code to clipboard');
+    btn.textContent = 'Copy';
+    wrapper.appendChild(btn);
+  });
+
+  // Handle Copy Code and Copy Article URL clicks
+  document.addEventListener('click', async (event) => {
+    const target = event.target as HTMLElement | null;
+    if (!target) return;
+
+    const codeBtn = target.closest<HTMLButtonElement>('[data-copy-code]');
+    if (codeBtn) {
+      const wrapper = codeBtn.closest('[data-code-wrapper]');
+      const codeEl = wrapper?.querySelector('code');
+      const text = codeEl?.textContent ?? '';
+      if (!text) return;
+      const ok = await copyText(text);
+      const original = codeBtn.textContent ?? 'Copy';
+      codeBtn.textContent = ok ? 'Copied' : 'Failed';
+      setTimeout(() => {
+        codeBtn.textContent = original;
+      }, 1800);
+      return;
+    }
+
+    const urlBtn = target.closest<HTMLButtonElement>('[data-copy-url]');
+    if (urlBtn) {
+      const url = urlBtn.getAttribute('data-copy-url') ?? window.location.href;
+      const ok = await copyText(url);
+      const original = urlBtn.textContent ?? 'Copy article URL';
+      urlBtn.textContent = ok ? 'URL copied' : 'Copy failed';
+      setTimeout(() => {
+        urlBtn.textContent = original;
+      }, 1800);
+    }
+  });
+
+  // Reading progress indicator
+  const progressBar = document.getElementById('reading-progress-bar');
+  const articleEl = document.querySelector<HTMLElement>('[data-article-body]');
+  if (progressBar && articleEl) {
+    let ticking = false;
+    const updateProgress = () => {
+      const rect = articleEl.getBoundingClientRect();
+      const total = Math.max(1, articleEl.offsetHeight - window.innerHeight * 0.6);
+      const passed = Math.min(total, Math.max(0, -rect.top));
+      const pct = (passed / total) * 100;
+      progressBar.style.width = `${pct.toFixed(1)}%`;
+      ticking = false;
+    };
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!ticking) {
+          window.requestAnimationFrame(updateProgress);
+          ticking = true;
+        }
+      },
+      { passive: true },
+    );
+    updateProgress();
+  }
+
+  // Active heading highlighting for sticky desktop Table of Contents
+  const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+  if (tocLinks.length > 0 && 'IntersectionObserver' in window) {
+    const linkById = new Map<string, HTMLAnchorElement>();
+    tocLinks.forEach((link) => {
+      const id = link.getAttribute('data-toc-link');
+      if (id) linkById.set(id, link);
+    });
+
+    const setGroupExpanded = (chapterSlug: string, expanded: boolean) => {
+      const subList = document.querySelector<HTMLElement>(`[data-toc-sublist="${chapterSlug}"]`);
+      const toggle = document.querySelector<HTMLButtonElement>(
+        `[data-toc-toggle="${chapterSlug}"]`,
+      );
+      if (!subList || !toggle) return;
+      subList.classList.toggle('hidden', !expanded);
+      toggle.setAttribute('aria-expanded', String(expanded));
+      toggle.querySelector('svg')?.classList.toggle('rotate-90', expanded);
+    };
+
+    document.querySelectorAll<HTMLButtonElement>('[data-toc-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const chapterSlug = btn.getAttribute('data-toc-toggle');
+        if (!chapterSlug) return;
+        const expanded = btn.getAttribute('aria-expanded') === 'true';
+        setGroupExpanded(chapterSlug, !expanded);
+      });
+    });
+
+    const setActive = (id: string) => {
+      let activeParent: string | null = null;
+      tocLinks.forEach((link) => {
+        const active = link.getAttribute('data-toc-link') === id;
+        link.classList.toggle('border-[var(--color-accent)]', active);
+        link.classList.toggle('text-[var(--color-accent)]', active);
+        link.classList.toggle('font-medium', active);
+        link.classList.toggle('border-transparent', !active);
+        link.classList.toggle('text-[var(--color-text-secondary)]', !active);
+        if (active) {
+          activeParent = link.getAttribute('data-toc-parent') ?? id;
+        }
+      });
+      if (activeParent) {
+        document.querySelectorAll<HTMLElement>('[data-toc-sublist]').forEach((el) => {
+          const slug = el.getAttribute('data-toc-sublist');
+          if (slug) setGroupExpanded(slug, slug === activeParent);
+        });
+      }
+    };
+
+    const headingEls = Array.from(linkById.keys())
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => Boolean(el));
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting);
+        if (visible.length > 0) {
+          setActive(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-88px 0px -65% 0px', threshold: 0 },
+    );
+
+    headingEls.forEach((el) => observer.observe(el));
+  }
+
+  // Lazy-load Mermaid only when diagrams exist on this page
+  const mermaidFigures = Array.from(
+    document.querySelectorAll<HTMLElement>('[data-mermaid-figure]'),
+  );
+  if (mermaidFigures.length > 0) {
+    const decodeBase64Utf8 = (b64: string): string => {
+      const binary = atob(b64);
+      const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+      return new TextDecoder('utf-8').decode(bytes);
+    };
+
+    const getMermaidThemeConfig = () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      return {
+        startOnLoad: false,
+        securityLevel: 'strict' as const,
+        theme: 'base' as const,
+        themeVariables: isDark
+          ? {
+              darkMode: true,
+              background: '#111821',
+              primaryColor: '#17202c',
+              primaryTextColor: '#e6edf3',
+              primaryBorderColor: '#2dd4bf',
+              lineColor: '#94a3b8',
+              secondaryColor: '#0f2928',
+              tertiaryColor: '#0b0f14',
+              clusterBkg: '#0b0f14',
+              clusterBorder: '#253041',
+              edgeLabelBackground: '#111821',
+              fontFamily: 'Inter, system-ui, sans-serif',
+            }
+          : {
+              darkMode: false,
+              background: '#ffffff',
+              primaryColor: '#f1f5f9',
+              primaryTextColor: '#111827',
+              primaryBorderColor: '#0f766e',
+              lineColor: '#475569',
+              secondaryColor: '#f0fdfa',
+              tertiaryColor: '#f8fafc',
+              clusterBkg: '#f8fafc',
+              clusterBorder: '#cbd5e1',
+              edgeLabelBackground: '#ffffff',
+              fontFamily: 'Inter, system-ui, sans-serif',
+            },
+      };
+    };
+
+    let renderPass = 0;
+
+    const renderDiagrams = async () => {
+      const { default: mermaid } = await import('mermaid');
+      mermaid.initialize(getMermaidThemeConfig());
+      const pass = ++renderPass;
+
+      for (let idx = 0; idx < mermaidFigures.length; idx += 1) {
+        const figure = mermaidFigures[idx];
+        const viewport = figure.querySelector<HTMLElement>('[data-mermaid-viewport]');
+        const controls = figure.querySelector<HTMLElement>('[data-mermaid-controls]');
+        const b64 = viewport?.getAttribute('data-mermaid-b64');
+        if (!viewport || !b64) continue;
+
+        const source = decodeBase64Utf8(b64);
+        const renderId = `mermaid-svg-${pass}-${idx}`;
+        try {
+          const { svg } = await mermaid.render(renderId, source);
+          viewport.innerHTML = svg;
+          const renderedSvg = viewport.querySelector('svg');
+          if (renderedSvg) {
+            const label =
+              viewport.getAttribute('aria-label') ??
+              figure.getAttribute('data-diagram-title') ??
+              'Architecture diagram';
+            renderedSvg.setAttribute('role', 'img');
+            renderedSvg.setAttribute('aria-label', label);
+            viewport.removeAttribute('role');
+            viewport.removeAttribute('aria-label');
+          }
+          viewport.dataset.zoom = '1';
+          if (controls) controls.hidden = false;
+          const resetBtn = figure.querySelector('[data-mermaid-zoom="reset"]');
+          if (resetBtn) {
+            resetBtn.innerHTML = '100%<span class="sr-only"> Reset diagram zoom</span>';
+          }
+        } catch {
+          // Leave accessible <pre class="mermaid-source"> fallback intact on syntax error.
+        }
+      }
+    };
+
+    mermaidFigures.forEach((figure) => {
+      figure.querySelectorAll<HTMLButtonElement>('[data-mermaid-zoom]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const viewport = figure.querySelector<HTMLElement>('[data-mermaid-viewport]');
+          const svg = viewport?.querySelector('svg');
+          if (!viewport || !svg) return;
+          const current = Number(viewport.dataset.zoom ?? '1');
+          const action = btn.getAttribute('data-mermaid-zoom');
+          let next = current;
+          if (action === 'in') next = Math.min(2.5, +(current + 0.25).toFixed(2));
+          else if (action === 'out') next = Math.max(0.5, +(current - 0.25).toFixed(2));
+          else next = 1;
+          viewport.dataset.zoom = String(next);
+          svg.style.transform = `scale(${next})`;
+          const resetBtn = figure.querySelector('[data-mermaid-zoom="reset"]');
+          if (resetBtn) {
+            resetBtn.innerHTML = `${Math.round(next * 100)}%<span class="sr-only"> Reset diagram zoom</span>`;
+          }
+        });
+      });
+    });
+
+    void renderDiagrams();
+    window.addEventListener('themechange', () => {
+      void renderDiagrams();
+    });
+  }
+</script>

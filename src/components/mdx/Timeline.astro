@@ -1,0 +1,33 @@
+---
+interface TimelineEvent {
+  label: string;
+  title: string;
+  description: string;
+}
+
+interface Props {
+  items: TimelineEvent[];
+}
+
+const { items } = Astro.props;
+---
+
+<ol class="my-7 relative border-l-2 border-[var(--color-border-strong)] pl-6 space-y-6 list-none">
+  {
+    items.map((item) => (
+      <li class="relative">
+        <span
+          class="absolute -left-[calc(1.5rem+5px)] top-1.5 w-2.5 h-2.5 rounded-full bg-[var(--color-accent)] ring-4 ring-[var(--color-bg)]"
+          aria-hidden="true"
+        />
+        <p class="font-mono text-xs text-[var(--color-accent)] mb-1 m-0">{item.label}</p>
+        <h4 class="font-display font-semibold text-base text-[var(--color-text)] m-0 mb-1">
+          {item.title}
+        </h4>
+        <p class="text-sm sm:text-[0.95rem] text-[var(--color-text-secondary)] leading-relaxed m-0">
+          {item.description}
+        </p>
+      </li>
+    ))
+  }
+</ol>

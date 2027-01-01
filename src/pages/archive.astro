@@ -1,0 +1,96 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import EmptyState from '@/components/common/EmptyState.astro';
+import { getBlogSlug, getPublishedBlogPosts } from '@/utils/content';
+import { formatDate } from '@/utils/dates';
+import { calculateReadingTime } from '@/utils/readingTime';
+import { buildBreadcrumbJsonLd, resolveCanonicalUrl } from '@/utils/seo';
+
+const posts = await getPublishedBlogPosts();
+
+const groupedByYear = new Map<number, typeof posts>();
+for (const post of posts) {
+  const year = post.data.pubDate?.getUTCFullYear() ?? 0;
+  const list = groupedByYear.get(year) ?? [];
+  list.push(post);
+  groupedByYear.set(year, list);
+}
+
+const years = [...groupedByYear.keys()].sort((a, b) => b - a);
+const breadcrumbs = [
+  { name: 'Home', url: resolveCanonicalUrl('/') },
+  { name: 'Archive', url: resolveCanonicalUrl('/archive') },
+];
+---
+
+<BaseLayout
+  title="Archive"
+  description="Chronological archive of all published technical articles."
+  jsonLd={[buildBreadcrumbJsonLd(breadcrumbs)]}
+>
+  <div class="site-container py-12 sm:py-16">
+    <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Archive' }]} />
+
+    <div class="max-w-3xl">
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight mb-3">Article Archive</h1>
+      <p class="text-[var(--color-text-secondary)] mb-10">
+        Chronological index of all published engineering notes and cybersecurity write-ups.
+      </p>
+
+      {
+        years.length === 0 ? (
+          <EmptyState
+            title="No published articles yet"
+            message="The archive automatically populates as soon as articles are published (draft: false). You can explore ongoing engineering projects in the meantime."
+            primaryLabel="Explore Projects"
+            primaryHref="/projects"
+            secondaryLabel="Back to Blog"
+            secondaryHref="/blog"
+          />
+        ) : (
+          <div class="space-y-10">
+            {years.map((year) => {
+              const yearPosts = groupedByYear.get(year) ?? [];
+              return (
+                <section aria-labelledby={`year-${year}`}>
+                  <h2
+                    id={`year-${year}`}
+                    class="font-mono text-lg font-semibold text-[var(--color-accent)] pb-2 mb-4 border-b border-[var(--color-border)]"
+                  >
+                    {year}
+                  </h2>
+                  <ul class="space-y-3 list-none pl-0 m-0">
+                    {yearPosts.map((post) => (
+                      <li class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4">
+                        {post.data.pubDate && (
+                          <time
+                            datetime={post.data.pubDate.toISOString()}
+                            class="font-mono text-xs text-[var(--color-text-secondary)] shrink-0 w-28"
+                          >
+                            {formatDate(post.data.pubDate, 'short')}
+                          </time>
+                        )}
+                        <div class="min-w-0">
+                          <a
+                            href={`/blog/${getBlogSlug(post)}`}
+                            class="font-medium text-[var(--color-text)] hover:text-[var(--color-accent)]"
+                          >
+                            {post.data.title}
+                          </a>
+                          <span class="ml-2 font-mono text-xs text-[var(--color-text-secondary)]">
+                            {post.data.category} · {calculateReadingTime(post.body ?? '').label}
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+        )
+      }
+    </div>
+  </div>
+</BaseLayout>

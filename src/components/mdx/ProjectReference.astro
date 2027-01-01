@@ -1,0 +1,37 @@
+---
+import { getAllProjects, getProjectSlug } from '@/utils/content';
+
+interface Props {
+  slug: string;
+  note?: string;
+}
+
+const { slug, note } = Astro.props;
+const projects = await getAllProjects();
+const project = projects.find((entry) => getProjectSlug(entry) === slug);
+---
+
+{
+  project ? (
+    <aside class="my-6 surface-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="space-y-1 min-w-0">
+        <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--color-accent)] m-0">
+          Referenced Project · {project.data.status}
+        </p>
+        <p class="font-display font-semibold text-base text-[var(--color-text)] m-0">
+          {project.data.name}
+        </p>
+        <p class="text-sm text-[var(--color-text-secondary)] m-0">
+          {note ?? project.data.shortDescription}
+        </p>
+      </div>
+      <a href={`/projects/${getProjectSlug(project)}`} class="btn-secondary text-sm shrink-0">
+        View project
+      </a>
+    </aside>
+  ) : (
+    <aside class="my-6 surface-card p-4 text-sm text-[var(--color-text-secondary)]">
+      Project reference: <code>{slug}</code>
+    </aside>
+  )
+}

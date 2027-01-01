@@ -1,0 +1,27 @@
+---
+import type { ProjectStatus } from '@/config';
+
+interface Props {
+  status: ProjectStatus;
+  label?: string;
+}
+
+const { status, label } = Astro.props;
+const displayText = label ?? status;
+const isHighlighted = status === 'Completed' || status === 'Maintained';
+---
+
+<span
+  class:list={[
+    'badge-mono max-w-full whitespace-normal text-left leading-snug',
+    isHighlighted && 'badge-accent',
+  ]}
+>
+  <span
+    class="inline-block w-1.5 h-1.5 rounded-full shrink-0"
+    style={status === 'In Development' || status === 'Under Validation'
+      ? 'background-color: var(--color-accent);'
+      : 'background-color: var(--color-text-secondary);'}
+    aria-hidden="true"></span>
+  {displayText}
+</span>

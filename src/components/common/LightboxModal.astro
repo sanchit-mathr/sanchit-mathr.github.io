@@ -1,0 +1,146 @@
+<dialog id="media-lightbox" class="site-dialog lightbox-dialog" aria-label="Expanded media viewer">
+  <div
+    class="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface-elevated)]"
+  >
+    <p
+      id="lightbox-title"
+      class="font-mono text-xs sm:text-sm text-[var(--color-text)] truncate m-0"
+    >
+      Media viewer
+    </p>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" class="code-copy-btn" data-lightbox-zoom="out" aria-label="Zoom out"
+        >-</button
+      >
+      <button type="button" class="code-copy-btn" data-lightbox-zoom="reset" aria-label="Reset zoom"
+        >100%</button
+      >
+      <button type="button" class="code-copy-btn" data-lightbox-zoom="in" aria-label="Zoom in"
+        >+</button
+      >
+      <button type="button" class="code-copy-btn" data-lightbox-close aria-label="Close viewer"
+        >Close</button
+      >
+    </div>
+  </div>
+  <div
+    id="lightbox-body"
+    class="p-4 sm:p-6 overflow-auto max-h-[calc(92vh-7rem)] bg-[var(--color-bg)] flex items-start justify-center"
+  >
+    <div id="lightbox-content" class="origin-top transition-transform duration-150 max-w-full">
+    </div>
+  </div>
+  <p
+    id="lightbox-caption"
+    class="px-4 py-2.5 border-t border-[var(--color-border)] text-xs sm:text-sm text-[var(--color-text-secondary)] m-0 empty:hidden"
+  >
+  </p>
+</dialog>
+
+<script>
+  const dialog = document.getElementById('media-lightbox') as HTMLDialogElement | null;
+  const titleEl = document.getElementById('lightbox-title');
+  const contentEl = document.getElementById('lightbox-content');
+  const captionEl = document.getElementById('lightbox-caption');
+
+  let scale = 1;
+  let lastTrigger: HTMLElement | null = null;
+
+  const applyScale = () => {
+    if (!contentEl) return;
+    contentEl.style.transform = `scale(${scale})`;
+    const resetBtn = dialog?.querySelector('[data-lightbox-zoom="reset"]');
+    if (resetBtn) resetBtn.textContent = `${Math.round(scale * 100)}%`;
+  };
+
+  const openLightbox = (
+    title: string,
+    node: HTMLElement,
+    caption: string,
+    trigger?: HTMLElement,
+  ) => {
+    if (!dialog || !contentEl || !titleEl || !captionEl) return;
+    lastTrigger = trigger ?? (document.activeElement as HTMLElement | null);
+    titleEl.textContent = title;
+    captionEl.textContent = caption;
+    contentEl.replaceChildren(node);
+    scale = 1;
+    applyScale();
+    if (!dialog.open) dialog.showModal();
+  };
+
+  const closeLightbox = () => {
+    if (!dialog) return;
+    if (dialog.open) dialog.close();
+    if (lastTrigger && typeof lastTrigger.focus === 'function') {
+      lastTrigger.focus();
+    }
+  };
+
+  dialog?.addEventListener('click', (event) => {
+    if (event.target === dialog) closeLightbox();
+  });
+
+  dialog?.addEventListener('close', () => {
+    if (lastTrigger && typeof lastTrigger.focus === 'function') {
+      lastTrigger.focus();
+    }
+  });
+
+  dialog?.querySelector('[data-lightbox-close]')?.addEventListener('click', closeLightbox);
+
+  dialog?.querySelectorAll('[data-lightbox-zoom]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const action = btn.getAttribute('data-lightbox-zoom');
+      if (action === 'in') scale = Math.min(3, +(scale + 0.25).toFixed(2));
+      else if (action === 'out') scale = Math.max(0.5, +(scale - 0.25).toFixed(2));
+      else scale = 1;
+      applyScale();
+    });
+  });
+
+  document.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement | null;
+    if (!target) return;
+
+    const imageBtn = target.closest('[data-lightbox-image]') as HTMLElement | null;
+    if (imageBtn) {
+      const src = imageBtn.getAttribute('data-src');
+      const alt = imageBtn.getAttribute('data-alt') ?? 'Expanded image';
+      const caption = imageBtn.getAttribute('data-caption') ?? '';
+      if (src) {
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = alt;
+        img.className =
+          'max-w-full max-h-[75vh] w-auto h-auto rounded border border-[var(--color-border)]';
+        openLightbox(alt, img, caption, imageBtn);
+      }
+      return;
+    }
+
+    const expandDiagramBtn = target.closest('[data-mermaid-expand]') as HTMLElement | null;
+    if (expandDiagramBtn) {
+      const figure = expandDiagramBtn.closest('[data-mermaid-figure]');
+      const svg = figure?.querySelector('svg');
+      const title = figure?.getAttribute('data-diagram-title') ?? 'Architecture diagram';
+      if (svg) {
+        const cloned = svg.cloneNode(true) as SVGElement;
+        cloned.removeAttribute('style');
+        cloned.style.maxWidth = 'none';
+        cloned.style.width = 'min(960px, 82vw)';
+        cloned.style.height = 'auto';
+        const wrapper = document.createElement('div');
+        wrapper.className =
+          'p-4 rounded border border-[var(--color-border)] bg-[var(--color-surface)]';
+        wrapper.appendChild(cloned);
+        openLightbox(
+          title,
+          wrapper,
+          'Use + / - to zoom or press Escape to close.',
+          expandDiagramBtn,
+        );
+      }
+    }
+  });
+</script>

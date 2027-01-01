@@ -1,0 +1,316 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import EmptyState from '@/components/common/EmptyState.astro';
+import ArticleCard from '@/components/blog/ArticleCard.astro';
+import { BLOG_CATEGORIES, SITE } from '@/config';
+import { partitionBlogPosts } from '@/utils/blogListing';
+import {
+  getAllSeries,
+  getAllTags,
+  getBlogSlug,
+  getPublishedBlogPosts,
+  getVisibleBlogPosts,
+} from '@/utils/content';
+import { buildBreadcrumbJsonLd, resolveCanonicalUrl } from '@/utils/seo';
+
+const visiblePosts = await getVisibleBlogPosts();
+const publishedPosts = await getPublishedBlogPosts();
+
+const keyed = visiblePosts.map((post) => ({
+  slug: getBlogSlug(post),
+  featured: post.data.featured,
+  draft: post.data.draft,
+  category: post.data.category,
+  post,
+}));
+
+const { featured: featuredEntries, regular: regularEntries } = partitionBlogPosts(keyed, {
+  includeDrafts: import.meta.env.DEV,
+  category: 'all',
+});
+
+const tags = getAllTags(publishedPosts);
+const seriesList = getAllSeries(publishedPosts);
+
+const activeCategories = BLOG_CATEGORIES.filter((category) =>
+  visiblePosts.some((post) => post.data.category === category),
+);
+
+const breadcrumbs = [
+  { name: 'Home', url: resolveCanonicalUrl('/') },
+  { name: 'Blog', url: resolveCanonicalUrl('/blog') },
+];
+---
+
+<BaseLayout
+  title="Technical Blog"
+  description="Long-form engineering retrospectives, application security write-ups, and development lessons by Sanchit Mathur."
+  jsonLd={[buildBreadcrumbJsonLd(breadcrumbs)]}
+>
+  <div class="site-container py-12 sm:py-16">
+    <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Blog' }]} />
+
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-10">
+      <div>
+        <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight mb-2">Technical Blog</h1>
+        <p class="text-[var(--color-prose-body)] max-w-2xl">
+          Long-form engineering write-ups, security notes, architecture decisions, and project
+          retrospectives.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3 text-sm font-mono">
+        <a
+          href="/archive"
+          class="text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] no-underline"
+        >
+          Archive
+        </a>
+        <span class="text-[var(--color-border-strong)]" aria-hidden="true">|</span>
+        <a
+          href={SITE.social.rss}
+          class="text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] no-underline"
+        >
+          RSS
+        </a>
+      </div>
+    </div>
+
+    {
+      visiblePosts.length === 0 ? (
+        <EmptyState
+          title="No published articles yet"
+          message="The first long-form engineering retrospective — Building Vulnivity — is currently in draft. Draft articles are excluded from production builds until reviewed and published."
+          primaryLabel="Explore Projects"
+          primaryHref="/projects"
+          secondaryLabel="About Sanchit"
+          secondaryHref="/about"
+        />
+      ) : (
+        <div class="space-y-12" data-blog-container data-page-size={SITE.pagination.postsPerPage}>
+          {activeCategories.length > 1 && (
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Filter articles by category">
+              <button
+                type="button"
+                class="badge-mono badge-accent cursor-pointer"
+                data-category-filter="all"
+                aria-pressed="true"
+              >
+                All
+              </button>
+              {activeCategories.map((category) => (
+                <button
+                  type="button"
+                  class="badge-mono cursor-pointer hover:border-[var(--color-accent)]"
+                  data-category-filter={category}
+                  aria-pressed="false"
+                >
+                  {category}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {featuredEntries.length > 0 && (
+            <section aria-labelledby="featured-articles-heading" data-featured-section>
+              <h2 id="featured-articles-heading" class="text-xl font-semibold mb-4">
+                Featured
+              </h2>
+              <div
+                class:list={[
+                  'grid gap-5',
+                  featuredEntries.length === 1 ? 'max-w-3xl' : 'md:grid-cols-2',
+                ]}
+              >
+                {featuredEntries.map((entry) => (
+                  <div data-featured-item data-slug={entry.slug} data-category={entry.category}>
+                    <ArticleCard post={entry.post} featured={true} />
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {regularEntries.length > 0 && (
+            <section aria-labelledby="all-articles-heading" data-regular-section>
+              <h2 id="all-articles-heading" class="text-xl font-semibold mb-5">
+                {featuredEntries.length > 0 ? 'More Articles' : 'All Articles'}
+                {import.meta.env.DEV ? ' (includes dev-only drafts)' : ''}
+              </h2>
+
+              <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3" data-articles-grid>
+                {regularEntries.map((entry) => (
+                  <div data-article-item data-slug={entry.slug} data-category={entry.category}>
+                    <ArticleCard post={entry.post} />
+                  </div>
+                ))}
+              </div>
+
+              <div
+                class="mt-8 flex items-center justify-center gap-3 hidden"
+                data-pagination-controls
+                aria-label="Blog pagination"
+              >
+                <button type="button" class="btn-secondary text-sm py-1.5 px-3" data-page-prev>
+                  ← Previous
+                </button>
+                <span
+                  class="font-mono text-xs text-[var(--color-text-secondary)]"
+                  data-page-indicator
+                >
+                  Page 1 of 1
+                </span>
+                <button type="button" class="btn-secondary text-sm py-1.5 px-3" data-page-next>
+                  Next →
+                </button>
+              </div>
+            </section>
+          )}
+
+          <section aria-label="Filtered articles" class="hidden" data-filtered-section>
+            <h2 class="text-xl font-semibold mb-5" data-filtered-heading>
+              Filtered Articles
+            </h2>
+            <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3" data-filtered-grid />
+          </section>
+
+          {(tags.length > 0 || seriesList.length > 0) && (
+            <div class="grid gap-6 md:grid-cols-2 pt-8 border-t border-[var(--color-border)]">
+              {tags.length > 0 && (
+                <section aria-labelledby="browse-tags-heading">
+                  <h2 id="browse-tags-heading" class="text-lg font-semibold mb-3">
+                    Browse by Tag
+                  </h2>
+                  <ul class="flex flex-wrap gap-2 list-none pl-0 m-0">
+                    {tags.map((tag) => (
+                      <li>
+                        <a
+                          href={`/tags/${tag.slug}`}
+                          class="badge-mono no-underline hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+                        >
+                          #{tag.name} ({tag.count})
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {seriesList.length > 0 && (
+                <section aria-labelledby="browse-series-heading">
+                  <h2 id="browse-series-heading" class="text-lg font-semibold mb-3">
+                    Series
+                  </h2>
+                  <ul class="space-y-2 list-none pl-0 m-0 text-sm">
+                    {seriesList.map((series) => (
+                      <li>
+                        <a href={`/series/${series.slug}`} class="font-medium">
+                          {series.name}
+                        </a>
+                        <span class="ml-2 font-mono text-xs text-[var(--color-text-secondary)]">
+                          {series.posts.length} part{series.posts.length === 1 ? '' : 's'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+          )}
+        </div>
+      )
+    }
+  </div>
+</BaseLayout>
+
+<script>
+  const container = document.querySelector<HTMLElement>('[data-blog-container]');
+  if (container) {
+    const pageSize = Number(container.dataset.pageSize ?? '10');
+    const featuredSection = container.querySelector<HTMLElement>('[data-featured-section]');
+    const regularSection = container.querySelector<HTMLElement>('[data-regular-section]');
+    const filteredSection = container.querySelector<HTMLElement>('[data-filtered-section]');
+    const filteredHeading = container.querySelector<HTMLElement>('[data-filtered-heading]');
+    const filteredGrid = container.querySelector<HTMLElement>('[data-filtered-grid]');
+
+    const featuredItems = Array.from(
+      container.querySelectorAll<HTMLElement>('[data-featured-item]'),
+    );
+    const regularItems = Array.from(container.querySelectorAll<HTMLElement>('[data-article-item]'));
+    const filterButtons = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('[data-category-filter]'),
+    );
+    const pagination = container.querySelector<HTMLElement>('[data-pagination-controls]');
+    const prevBtn = container.querySelector<HTMLButtonElement>('[data-page-prev]');
+    const nextBtn = container.querySelector<HTMLButtonElement>('[data-page-next]');
+    const indicator = container.querySelector<HTMLElement>('[data-page-indicator]');
+
+    let activeCategory = 'all';
+    let currentPage = 1;
+
+    const render = () => {
+      if (activeCategory === 'all') {
+        featuredSection?.classList.remove('hidden');
+        regularSection?.classList.remove('hidden');
+        filteredSection?.classList.add('hidden');
+
+        const totalPages = Math.max(1, Math.ceil(regularItems.length / pageSize));
+        currentPage = Math.min(currentPage, totalPages);
+        const start = (currentPage - 1) * pageSize;
+        const end = start + pageSize;
+        regularItems.forEach((el, idx) => {
+          el.classList.toggle('hidden', idx < start || idx >= end);
+        });
+        if (pagination) pagination.classList.toggle('hidden', totalPages <= 1);
+        if (indicator) indicator.textContent = `Page ${currentPage} of ${totalPages}`;
+        if (prevBtn) prevBtn.disabled = currentPage <= 1;
+        if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+        return;
+      }
+
+      // Filtered view: include matching featured AND non-featured articles, deduplicated by slug
+      featuredSection?.classList.add('hidden');
+      regularSection?.classList.add('hidden');
+      filteredSection?.classList.remove('hidden');
+
+      if (filteredHeading) filteredHeading.textContent = `Category: ${activeCategory}`;
+      if (filteredGrid) {
+        filteredGrid.innerHTML = '';
+        const seen = new Set<string>();
+        [...featuredItems, ...regularItems].forEach((el) => {
+          const slug = el.dataset.slug ?? '';
+          if (el.dataset.category !== activeCategory || seen.has(slug)) return;
+          seen.add(slug);
+          filteredGrid.appendChild(el.cloneNode(true));
+        });
+      }
+    };
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeCategory = btn.dataset.categoryFilter ?? 'all';
+        currentPage = 1;
+        filterButtons.forEach((other) => {
+          const isSelected = other === btn;
+          other.setAttribute('aria-pressed', String(isSelected));
+          other.classList.toggle('badge-accent', isSelected);
+        });
+        render();
+      });
+    });
+
+    prevBtn?.addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage -= 1;
+        render();
+      }
+    });
+
+    nextBtn?.addEventListener('click', () => {
+      currentPage += 1;
+      render();
+    });
+
+    render();
+  }
+</script>

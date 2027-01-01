@@ -1,0 +1,24 @@
+---
+interface Props {
+  title: string;
+  open?: boolean;
+}
+
+const { title, open = false } = Astro.props;
+---
+
+<details
+  class="my-6 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden"
+  open={open}
+>
+  <summary
+    class="cursor-pointer px-4 py-3 font-display font-semibold text-sm sm:text-base text-[var(--color-text)] bg-[var(--color-surface-elevated)] hover:text-[var(--color-accent)] transition-colors select-none"
+  >
+    {title}
+  </summary>
+  <div
+    class="px-4 py-4 text-[0.96rem] leading-relaxed border-t border-[var(--color-border)] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
+  >
+    <slot />
+  </div>
+</details>

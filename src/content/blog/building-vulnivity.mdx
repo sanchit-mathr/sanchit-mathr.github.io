@@ -1,0 +1,472 @@
+---
+title: 'Building Vulnivity — From an Idea to a Web Application Security Assessment Platform'
+subtitle: 'How a report I couldn’t download, eleven findings and a worker that died changed the way I test my own software.'
+description: 'Sanchit Mathur retraces six weeks of building Vulnivity with Kiro, Codex and Antigravity, from a local prototype to tracking what an assessment actually covered.'
+slug: 'building-vulnivity'
+breadcrumbTitle: 'Building Vulnivity'
+category: 'Application Security'
+tags:
+  - 'vulnivity'
+  - 'application-security'
+  - 'engineering-retrospective'
+author: 'Sanchit Mathur'
+pubDate: 2027-01-01
+draft: false
+featured: true
+relatedProjects:
+  - 'vulnivity'
+---
+
+import ArchitectureDiagram from '@/components/mdx/ArchitectureDiagram.astro';
+
+At 04:16:25, Vulnivity started the fifth phase of an assessment. Thirty seconds later, the background worker crashed.
+
+The dashboard still said **Running**.
+
+By then, the application had saved 59 assets, 71 endpoints and three technologies. The findings count was zero. The interface eventually told me the worker was unresponsive, which left me with a fairly practical question. If I kept waiting, was anything going to happen?
+
+I went through the logs. The job manager had already cleaned up the worker. There were zero tasks running.
+
+I could have restarted the backend and moved on. In fact, restarting it was the quickest way to get the assessment out of that state. What bothered me was that I needed a terminal, a database and a conversation with a coding assistant to figure out whether my own application was doing anything.
+
+I started Vulnivity because I was tired of switching between tools to piece together a security assessment. Six weeks in, I was doing exactly that to piece together what Vulnivity had done.
+
+This is the story of how I got there. It covers the project through [the December 31, 2026 development commit](https://github.com/sanchit-mathr/Vulnivity/commit/94678b81d7f391ebbd2a20929fa04534cec2d310). I used Git history to date the changes and my development conversations to reconstruct the decisions around them. Some conversations overlap, especially when I was using more than one AI coding agent.
+
+## 1. Why I started Vulnivity
+
+I work in software quality assurance. I studied cybersecurity, and outside work I spend time in security labs. One part of writing up a lab that I kept underestimating was reconstructing the investigation afterwards.
+
+A screenshot made perfect sense while I was taking it. Later, looking at a folder full of screenshots, I had to work out which service I was looking at, what I had already tried and why I thought this particular response was worth keeping. Sometimes the most useful detail was in a terminal window. Sometimes it was in a browser tab. Sometimes it was a sentence I had forgotten to write down.
+
+Writing a report forced me to put those pieces back in order. I wanted to keep them connected while I worked.
+
+My early plan fitted on one line. Define the scope, map the application, investigate potential issues, validate them and produce a report. I imagined opening an application on my own machine, selecting an authorized assessment and being able to pick up where I left off.
+
+For example, if I came back to a potential finding a week later, I wanted to see the affected service, the observation that raised the question, the evidence I had saved and my decision about it. If I dismissed it, I wanted to remember why.
+
+That last part mattered to me. A security professional still has to decide whether an observation is meaningful in the context of the application. I wanted to make that decision easier to explain.
+
+### Hacktivity lasted about a week
+
+I initially called the project Hacktivity. The [first commit](https://github.com/sanchit-mathr/Vulnivity/commit/744ad8c) dates to November 22. I changed the name to Vulnivity after realizing that HackerOne already used Hacktivity.
+
+I thought I was changing a repository name. The old name kept turning up in database filenames, configuration and local environment paths. Later, while troubleshooting a broken Python launcher, I was still looking at references to Hacktivity.
+
+That was an early hint of a problem I would keep running into. A project on GitHub and a working installation on somebody’s computer are two different things. At that point, even getting the second one right on my own computer was taking work.
+
+## 2. I built the report before I could trust what went into it
+
+On November 23, a day after the initial commit, I already had [PDF report generation](https://github.com/sanchit-mathr/Vulnivity/commit/0107696) in the repository. Another commit that day added [PDF unit tests and other checks](https://github.com/sanchit-mathr/Vulnivity/commit/6ae233c).
+
+Looking back, the order says a lot about how I was thinking. I knew what the finished output should look like. I had a much less precise idea of what the application needed to know before it could write that output responsibly.
+
+I chose a local web application. React and TypeScript handled the interface. FastAPI exposed the backend operations. SQLAlchemy managed the database models, Alembic handled schema changes and SQLite meant I could get started without asking somebody to install a separate database server.
+
+An assessment could take longer than a browser request, so the backend needed to keep working after the initial request returned. A background task managed that work. The browser could receive progress updates and fetch saved information through the API.
+
+<ArchitectureDiagram
+  title="How I first pictured an assessment"
+  description="The browser asks the API to start an assessment. A background task processes results, the database stores them and a report reads the saved records."
+  diagram={`flowchart TD
+    UI["React interface"] --> API["FastAPI"]
+    API --> Job["Background assessment"]
+    Job --> Results["Process results"]
+    Results --> DB["SQLite"]
+    DB --> PDF["Generate report"]
+    Job --> Events["Progress updates"]
+    Events --> UI`}
+/>
+
+The diagram has a neat line from the database to a report. By the end of November I had a bug that fell somewhere along that line. The frontend said report generation had failed. I could see a report record in the database.
+
+Which side was right?
+
+A row could exist while the document was still unavailable. The document could exist while the download request failed. The browser could receive a response it didn’t know how to handle. Looking at the row only told me that a row existed.
+
+I didn’t preserve enough evidence to pin that original November symptom on one specific cause. A later report failure did give me a clear transaction error, and I’ll get to that. It would be convenient to treat them as the same bug. I can’t establish that they were.
+
+What changed was my definition of a successful report. I wanted to generate it from the interface, download it, open it and compare its contents with the saved assessment. Later development records show both executive and technical PDFs being downloaded and checked for a PDF signature. That was progress. A valid PDF could still contain a completely misleading summary.
+
+### The installation question I should have asked earlier
+
+Around the same time, I asked what I needed on my side for the integrations to work. I had Burp Suite and Splunk installed. Most of the software I was discussing with the coding assistant wasn’t on the machine.
+
+I was already thinking about a second set of integrations. Meanwhile, I was asking whether I needed WSL to run the first set.
+
+On December 6, [a commit brought six integrations together](https://github.com/sanchit-mathr/Vulnivity/commit/65233fd). The following day’s history includes a time-zone crash, PDF validation work, integration fixes and a frontend issue where a polling fallback could remain active after a WebSocket connection restarted.
+
+That last one is a good example of the kind of defect I hadn’t planned for. If the live connection fails, the browser can fall back to periodically asking the server for updates. When the connection comes back, the fallback needs to stop and the warning needs to disappear. Otherwise, the user can see a problem that has already cleared while the browser continues doing unnecessary work.
+
+I had spent considerably more time thinking about the list of tools than about what the user would see when a connection recovered.
+
+## 3. Eleven findings and a missing phase
+
+The assessment that changed the direction of the project produced eleven potential findings. Eight concerned security headers and three concerned cookies.
+
+There was enough information on the screen to start reviewing results. That was precisely why it took a closer look to realize that the vulnerability assessment phase had been skipped.
+
+The eleven observations came from configuration checks. They could be useful individually. Their presence told me nothing about whether the other work had happened.
+
+I started asking questions that sounded embarrassingly basic for someone building the application.
+
+- Which checks did I request?
+- Which ones actually started?
+- Did they finish, and could the application read their output?
+- Which records made it into the database?
+- What did the report say about everything that was skipped?
+
+The recovery review covered 70 historical scan jobs. I couldn’t reconstruct tool-by-tool execution for any of them from the available job records. I also had 61 findings in one database still marked as potential. Those numbers described different things. One was a gap in execution history. The other was a backlog of observations awaiting review.
+
+I had been using the existence of results as a rough indication that the application worked. That shortcut was no longer defensible.
+
+### Installed, available and ready
+
+ZAP was particularly frustrating. It was installed. I had dealt with a port conflict. Vulnivity still treated it as unavailable.
+
+The installation inventory and the assessment’s own availability check disagreed. One could identify the installation. The other couldn’t identify the launcher it needed. The diagnostic eventually surfaced as **ZAP-DISCOVERY-002**.
+
+That error code was useful because it narrowed the question. I could distinguish a discovery failure from a process that started and then failed to become ready. It also meant the frontend could give a short explanation while the backend retained more detail for investigation.
+
+There was a second problem. Alembic’s logging configuration had interfered with the application logger during startup. I was trying to understand missing execution information while some of the information I needed was disappearing from the logs.
+
+Restoring application logging improved the investigation. Later changes addressed [runtime checks](https://github.com/sanchit-mathr/Vulnivity/commit/a8a468c) and [a directory-path issue and runtime budget](https://github.com/sanchit-mathr/Vulnivity/commit/ffc89e6). I still needed separate evidence for a complete run, usable output and correctly stored results. Fixing discovery answered only the first question.
+
+### The value of an uncomfortable word
+
+One status from the activity history stuck with me. An operation returned a result and exited with code zero. The counts for parsed, accepted and saved records were all **unknown**.
+
+At first I found that almost as frustrating as seeing no detail at all. I wanted numbers. But if the application hadn’t measured what happened inside the adapter, what number should it display?
+
+Zero would imply it had counted and found none. One would assume that everything returned had survived parsing, validation and storage. Neither was supported.
+
+I started treating “unknown” as useful information about the application itself. It pointed to a place where I was asking the interface to make a claim the backend couldn’t support.
+
+A later log gave me a concrete example. An XML parser rejected a document containing a declaration it wouldn’t accept. The visible result was zero open ports. A reader could easily interpret that as a successful check with an empty result. The application had actually discarded the document.
+
+That incident is still on my list of cases where the interface needs to preserve the difference between an empty result and an unreadable one.
+
+## 4. Kiro, Codex, both at once, then Antigravity
+
+I used AI extensively to build Vulnivity. Kiro was part of the initial development. I then spent time working with Codex, used both during an overlap and later moved to Antigravity.
+
+I wish I could say I had designed a workflow where each agent had a particular role and every handover was deliberate. I hadn’t.
+
+I would work on a problem in one environment, leave it for a few days and continue in another. When I went back, I knew what I had asked for in the meantime. The earlier conversation didn’t. At times the working copies were different too.
+
+One of my actual questions during this period was whether I should pull `dev2` into the environment where I was using Kiro. That gives you a more accurate picture of my version-control strategy at the time than a polished branching diagram would.
+
+<ArchitectureDiagram
+  title="How the two working copies related in mid-December"
+  description="The earlier Kiro work was preserved on dev. The dev2 revision included that history plus eight commits, which gave me a common baseline for review."
+  diagram={`flowchart TD
+    A["Shared Git history"] --> B["dev at ea4cf98"]
+    B --> C["Eight more commits on dev2"]
+    C --> D["dev2 at 25f2ee3"]
+    B --> E["Compare committed changes"]
+    D --> E
+    E --> F["Check local changes and running processes separately"]`}
+/>
+
+### What the branches were really for
+
+I started with `main`. I used `dev` to preserve the earlier Kiro work and `dev2` to keep the changes I was making with Codex. Part of the motivation was simply having a copy I could return to.
+
+When I asked for a comparison in mid-December, I expected a disagreement between two implementations. At the revisions I compared, `dev2` already contained the history of `dev` and eight additional commits. The [comparison from ea4cf98 to 25f2ee3](https://github.com/sanchit-mathr/Vulnivity/compare/ea4cf98...25f2ee3) was considerably more useful than asking either assistant to summarize what it remembered.
+
+That comparison also had a limit. Git could tell me which committed changes were present. It couldn’t tell me whether a running backend had picked them up, which database a local instance was reading or whether I had uncommitted changes in another worktree.
+
+I had to learn to ask those questions separately.
+
+### When I disagreed with the output
+
+Documentation was one of the places where I pushed back most often. I asked for rewrites, disliked the result and at one point asked to go back to the [December 16 documentation revision](https://github.com/sanchit-mathr/Vulnivity/commit/bb9ab46).
+
+The problem was easy to miss when reading a nicely organized README. I could find a list of features and setup instructions, yet still struggle to explain which parts of my original idea were working and which existed only in a planning document.
+
+I also felt the project was drifting toward an assessment management dashboard. My QA experience had influenced the way I wanted to test it, but the person I was building it for was a security practitioner. They needed to move from an observation to the affected service, examine evidence and decide what to investigate next. I could keep improving the dashboard indefinitely without making that task easier.
+
+That was why I went back to the [project vision](https://github.com/sanchit-mathr/Vulnivity/blob/94678b8/docs/VULNIVITY_VISION.md). I needed a reference that would survive the next change of agent, branch or conversation.
+
+### What I started asking for instead
+
+One of the rules that emerged in the development notes was that an old audit, an existing file, an existing test or an earlier Kiro response couldn’t establish that a new phase was complete.
+
+That sounds obvious. I needed to write it down because I kept seeing the same sort of evidence presented twice. A plan described a feature. A later review found a file with the right name. The summary sounded increasingly confident, even though nobody had demonstrated the user-visible outcome.
+
+By the time I was working in Antigravity, I wanted each handover to identify the revision, the requirement, the change, the check that had actually run and what still needed manual verification.
+
+I have more complete records for some sessions than others, particularly around the Codex work. I can reconstruct the sequence of changes more reliably than I can assign every line to a particular assistant. I’m comfortable saying AI wrote substantial parts of the implementation. The decisions to accept a change, question it, roll it back or describe it publicly were mine.
+
+## 5. How the architecture changed
+
+For a while, my answer to every limitation was another item on the roadmap. By mid-December, the useful work was going back through the parts I already had.
+
+The recovery review began with a backup and an inventory of the repository and local databases. That mattered because there was more than one database around, and a successful check against the wrong one would have been an easy way to convince myself I had fixed something.
+
+The [December 15 changes](https://github.com/sanchit-mathr/Vulnivity/commit/5a082d7) brought execution accounting, activity history, finding review and report accuracy into the same discussion. A [Windows launcher](https://github.com/sanchit-mathr/Vulnivity/commit/2590c8b) also brought startup, health checks and shutdown together. After spending time working out which process owned which port, I had a much greater appreciation for a predictable way to start and stop the application.
+
+### T1 and the defect that didn’t look like a crash
+
+I called the first phase of the revised plan foundation hardening, or T1. It included dependency declarations, environment configuration and a review of defects that could disappear into exception handling.
+
+One example was a field name. The CVE matching code tried to read `match.severity`. The object exposed `match.cve_severity`.
+
+It was a small change in code. The interesting question was why it had been possible to miss it. The surrounding exception handling allowed processing to continue with very little visible indication that this part had gone wrong. From the outside, missing information could look like an ordinary absence of matches.
+
+The [T1 changes](https://github.com/sanchit-mathr/Vulnivity/commit/200039d) corrected the field and made the failure visible through a warning and an assessment event. I also kept a checkpoint at `7072005` before the phase.
+
+When the automated checks passed, the phase report still said manual acceptance was pending. That distinction became more important as the test suite grew.
+
+### Local software still holds sensitive information
+
+I had chosen local storage partly because assessment data could include evidence I wouldn’t want to send to a hosted service. Keeping the data on my computer still left the question of who could open the interface and interact with it.
+
+On December 22, [the authentication changes](https://github.com/sanchit-mathr/Vulnivity/commit/904024f) added first-run setup, password hashing, HTTP-only session cookies, protection against cross-site request forgery and session revocation.
+
+There are two kinds of permission in this project that are easy to confuse. Signing in establishes access to Vulnivity. Permission to assess a particular system comes from the terms of the engagement. A successful login to my application can’t grant that second permission.
+
+That distinction became central to the next phase.
+
+### T2 and the question behind a count of four
+
+One activity message summarized four technology records across three assets. My reaction was roughly, “Which four, and where?”
+
+Imagine two services that both use the same web server. One has a version associated with it and the other doesn’t. If I remove duplicate technology names across the entire assessment, I can end up with a tidy list that loses one of those relationships. Worse, a reader could assume the observed version applies to both services.
+
+That was the problem with treating an inventory as a collection of independent lists. The application could collect useful details and then lose context while normalizing them.
+
+The T2 design gave assets a consistent identity within an assessment. Endpoints and technologies could refer back to the assets they belonged to. A separate relationship allowed an endpoint to be associated with multiple technologies and a technology record to be associated with multiple endpoints.
+
+<ArchitectureDiagram
+  title="What the inventory needs to preserve"
+  description="An assessment contains assets. Each asset can own endpoints and technology records. A separate link records which technologies were associated with a particular endpoint."
+  diagram={`flowchart TD
+    A["Assessment"] --> B["Asset or service"]
+    B --> C["Endpoint"]
+    B --> D["Technology record"]
+    C --> E["Endpoint and technology link"]
+    D --> E
+    B --> F["Scope decision"]
+    B --> G["Coverage status"]`}
+/>
+
+The [T2 migration](https://github.com/sanchit-mathr/Vulnivity/tree/94678b8/backend/database/migrations/versions) and database changes also addressed foreign-key enforcement. Declaring a relationship in a Python model doesn’t tell you whether every existing row has the right owner. It also doesn’t establish that SQLite is enforcing those constraints on each connection.
+
+I wanted the Surface Map to make those relationships inspectable. If I clicked through from a summary, I should be able to see the records behind the count. That led to more specific navigation in the live console. “Jump to Technologies” tells me where I’m going. “Inspect recorded results” made me guess.
+
+### The plan changed while I was implementing it
+
+The first T2 proposal blocked changes to authorized scope during a running assessment. If a new candidate appeared, the idea was to review it and include it in a follow-up run. That made the original scope easy to explain.
+
+In practice, I wanted to review candidates while the assessment was still open. So the implementation changed. It allowed explicit approval during a run and retained the original scope snapshot separately from later decisions. The application could pick up authorized changes at defined points in the workflow.
+
+That convenience introduced a more difficult reporting problem. Suppose I authorize a service halfway through an assessment. A reader looking at the finished report could assume the service had been included from the beginning. It might have missed earlier phases entirely.
+
+There was another example in the logs. Five approved names failed to resolve. No reachable web service was recorded for them. I had granted permission to include them, but I had no basis for marking them assessed.
+
+I now think of each asset as having three separate questions attached to it.
+
+| Question | What answers it |
+| --- | --- |
+| Did I know about it? | An inventory record and its source |
+| Was I authorized to include it? | The original scope and any recorded changes |
+| What work actually finished? | Coverage records and the outcome of each operation |
+
+If a report collapses all three into a single green tick, the new data model hasn’t helped the reader. Verifying that distinction throughout the interface and exported reports is still part of my acceptance work.
+
+### How the application fits together now
+
+By the end of December, I was thinking about the architecture in terms of two views of the same assessment. The live console tells me what the application believes is happening now. The stored records need to explain what happened after I close the browser and come back.
+
+<ArchitectureDiagram
+  title="Vulnivity at the December development checkpoint"
+  description="The API manages access and scope. Background tasks send live events and persist results. The watchdog reconciles job state. Review and reporting use stored data."
+  diagram={`flowchart TD
+    UI["Browser"] --> API["FastAPI and session checks"]
+    API --> Scope["Assessment and scope"]
+    Scope --> Worker["Background task"]
+    Worker --> Events["Activity and progress events"]
+    Events --> UI
+    Worker --> Records["Normalize and save results"]
+    Records --> DB["SQLite"]
+    Watch["Worker watchdog"] --> DB
+    Watch --> Worker
+    DB --> Review["Inventory and finding review"]
+    DB --> Reports["Executive and technical reports"]
+    Review --> UI`}
+/>
+
+These are logical responsibilities inside a local application. The worker is an in-process task. That detail explains why the crash at the beginning of this article was so awkward to recover from.
+
+## 6. Why a crashed worker still looked busy
+
+Before the stuck assessment, I had already encountered a database error while saving a report. SQLite was waiting for a write lock. The operation took about five and a half seconds before failing.
+
+Then the exception handler tried to commit.
+
+The code assumed it was dealing with a failure in the PDF step after the database work had succeeded. In this case the database flush itself had failed. The SQLAlchemy session needed a rollback before it could be used again. Trying to commit produced a second exception, `PendingRollbackError`.
+
+The second error was the one most visible to me. The earlier error explained why the operation had failed in the first place.
+
+That distinction changed how I read the later worker crash.
+
+### The thirty seconds between running and gone
+
+At 04:16:25 the configuration phase started. At 04:16:55 the worker hit an `OperationalError`. The job manager removed the task from its active set.
+
+The application had a failure handler. It tried to update the assessment through the same database session that had just failed. When that update also failed, the saved assessment stayed in `RUNNING`.
+
+There were now two perfectly explainable answers to the question “Is this job running?”
+
+| Where I looked | What I found |
+| --- | --- |
+| In-memory task registry | No active worker |
+| Saved assessment | Running |
+| Browser | Running, with an unresponsive worker warning |
+
+The browser could keep refreshing indefinitely. It would faithfully display the wrong answer.
+
+The earlier write-lock failure, concurrent activity and database configuration made contention a plausible contributor. The worker log recorded a broad operational error. I didn’t have enough detail to prove exactly which operation held a lock, or even that a lock explained every failure. That uncertainty was a reason to improve the error logging.
+
+<ArchitectureDiagram
+  title="How a failed job could stay marked as running"
+  description="After a database error, the task disappeared from memory and the attempt to record failure also failed. The browser continued reading the old status."
+  diagram={`flowchart TD
+    A["Worker encounters database error"] --> B["Task ends"]
+    A --> C["Failure handler reuses damaged session"]
+    C --> D["Status update fails"]
+    D --> E["Database still says Running"]
+    E --> F["Browser displays Running"]
+    B --> G["Task registry is empty"]`}
+/>
+
+### What changed in recovery
+
+The database configuration moved to write-ahead logging and the busy timeout increased from five to fifteen seconds. This can reduce interference between readers and a writer. SQLite still allows one writer at a time. A longer timeout can also turn a quick failure into a longer wait, so transaction boundaries still matter.
+
+The more important change was giving failure handling a way to work independently of the damaged session. The termination path could open a fresh session and make a bounded number of attempts to record the final state.
+
+I also added a [worker watchdog](https://github.com/sanchit-mathr/Vulnivity/blob/94678b8/backend/core/job_manager.py). Every 60 seconds it checks recorded jobs against live tasks. A short startup grace period protects newly submitted work. If the task is gone, the watchdog can mark the orphaned job as failed. If the task still exists but its heartbeat is stale, the application logs a warning.
+
+Why distinguish those two cases? A long-running operation can be quiet. Automatically killing it just because a progress event is late would create a new failure while trying to solve the old one.
+
+I also considered a Resume button. If the worker died in phase five, why make someone repeat phases one through four?
+
+The missing piece was a trustworthy checkpoint. I could see records in the database, but I couldn’t establish from those alone which operations had completed, which were halfway through and which had already produced effects elsewhere. Automatically replaying the work could duplicate activity or combine inconsistent results.
+
+For this revision I chose a visible failure and an explicit decision about what to do next. Reliable resume support deserves its own design.
+
+One more detail from the development log is worth mentioning. The backend that was already running had started before the new recovery code existed. Saving the changes didn’t update that process. The new watchdog couldn’t go back in time and rescue the job that had led me to write it.
+
+## 7. How my QA job caught up with my side project
+
+In my first LinkedIn post about Vulnivity, I joked that my QA job had rubbed off on me. The part I left out was how long it took me to apply some of the habits I already used at work.
+
+If somebody handed me a feature at work and told me a report was ready because a database entry existed, I would ask to see the report. On my own project, I had been willing to accept that row as a sign I was almost done.
+
+Early on, my manual test was straightforward. Start the application, create an assessment, watch the progress, look at the findings and try to generate a report. I still need that test. What changed was how often I stopped along the way to check a claim against another piece of evidence.
+
+### A test I now care about more than the happy path
+
+Take the eleven-finding incident. I can reproduce the important part of that situation with controlled test data. Give the application a completed configuration check with eleven observations and a separate phase that was skipped. Then follow the information through the product.
+
+1. The activity history should identify the skipped phase and explain why it didn’t run.
+2. The findings page should retain all eleven observations with their review status.
+3. The coverage view should show the gap against the affected service.
+4. The executive report should make the limitation understandable to somebody who never saw the console.
+5. The technical report should let a reviewer connect the observations to their evidence.
+
+That’s my acceptance scenario. Passing a test for the first item doesn’t tell me whether the last four work. I still want a single repeatable run that demonstrates the whole sequence.
+
+The same thinking applies to the watchdog. The [three regression tests](https://github.com/sanchit-mathr/Vulnivity/blob/94678b8/backend/tests/unit/test_job_watchdog.py) cover several behaviours. An orphan should be recovered once. A newly submitted job should get time to start. A stale heartbeat should produce a warning without flooding the log, and the warning state should clear when the worker recovers.
+
+The most interesting check for me is the second pass. If the watchdog runs again a minute later, does it leave the recovered job alone? That’s easy to overlook when the first successful recovery already feels like a win.
+
+### What 403 passing tests meant
+
+The later development sessions recorded these results at different checkpoints.
+
+| Checkpoint | Recorded result |
+| --- | --- |
+| Execution transparency changes | 399 backend tests passed |
+| Subsequent scope and persistence changes | 400 backend tests passed |
+| Worker recovery changes | 403 backend tests passed |
+| Frontend verification recorded during T2 | 15 tests passed and the production build succeeded |
+
+Those are historical results from the development sessions. I didn’t run every check together against a clean installation of the final commit. The type-checking notes also called out a pre-existing dependency stub issue. I wouldn’t describe the repository as having a universally clean bill of health.
+
+A useful testing change had happened earlier, when [scope validation tests were isolated from live DNS](https://github.com/sanchit-mathr/Vulnivity/commit/7812d3c). That made the rule under test easier to reproduce. It also made the boundary of the test clearer. A predictable answer from a fixture tells me how the application handles that answer. It can’t tell me whether name resolution is working on a user’s machine.
+
+That’s why I keep automated regression results and manual acceptance in separate columns now.
+
+## 8. Where Vulnivity stood on December 31
+
+I put together this timeline because my development conversations were scattered across several tools. It’s also the quickest way to see what I kept going back to.
+
+| Date in 2026 | What changed |
+| --- | --- |
+| November 22–23 | Initial application, PDF reporting and early tests |
+| Late November | Hacktivity became Vulnivity. Installation and report behaviour raised questions |
+| December 6–7 | Integration work, backend fixes and frontend progress handling |
+| December 13–16 | Recovery review, execution accounting, Windows startup and documentation |
+| December 17–20 | Vision review, T1 hardening and runtime diagnostics |
+| December 22–26 | Local authentication and less noisy health monitoring |
+| December 31 | T2 inventory, scope changes, live console and worker recovery pushed to `dev2` |
+
+The [December 31 commit](https://github.com/sanchit-mathr/Vulnivity/commit/94678b8) touched 45 files. It included a database migration, new interface components and regression tests. I’m linking the specific revision because a reader looking at the default branch at the time of the push would have seen a different version.
+
+At that checkpoint, I had a working structure for creating assessments, managing local access, reviewing assets, viewing activity, examining potential findings and generating reports. I have development evidence for individual workflows, including successful PDF downloads. The new inventory and recovery code is available for inspection.
+
+I’m still withholding a broader claim about operational readiness. I want to see a fresh installation, a known set of expected outcomes, a deliberately incomplete operation and a report that explains the difference. I also want to check that changes to scope are reflected consistently after a refresh and after reopening a saved assessment.
+
+The hardest question for me to answer today is what another person would experience after cloning the repository. I know where to look when something goes wrong because I’ve spent weeks looking there. A new user won’t have my terminal history or the conversations that explain why a particular warning exists.
+
+## 9. What I planned next
+
+I once looked at another security project and came away thinking somebody had already built everything I was imagining, while mine barely did a fraction of it. My immediate instinct was to expand the feature list.
+
+That would have made my biggest problem worse. I already had more features than I could explain with confidence from a single assessment.
+
+My next milestone is one assessment I can account for from beginning to end. I want to start with a clean local environment and a controlled fixture with known outcomes. I want to compare what was requested with what actually ran, what was saved, what I reviewed and what a reader sees in both reports. I want one part of that exercise to fail deliberately so I can see whether the limitation survives every step.
+
+Once that works with predictable inputs, I can evaluate runtime readiness separately in an authorized lab. I also want somebody other than me to follow the installation guide without my help. Every time they have to ask me which path, port or process I meant, I’ve found a gap in the product or its documentation.
+
+### The longer roadmap
+
+The [implementation plan at this revision](https://github.com/sanchit-mathr/Vulnivity/blob/94678b8/docs/IMPLEMENTATION_PLAN.md) describes four further phases. These are plans, and I expect their details to change.
+
+| Phase | What I want a user to be able to answer |
+| --- | --- |
+| T3 · Workflows and policy | What checks are included, what is excluded and which rule determined that? |
+| T4 · Observations and evidence | Why are these observations grouped together, and what supports this finding? |
+| T5 · Manual investigation | Can I bring my own notes and evidence into the same review without losing their context? |
+| T6 · Retesting and reporting | What changed since the original review, and which findings still need attention? |
+
+I’m particularly interested in the manual investigation workspace. The original reason for starting Vulnivity was the amount of context I lost while switching between tools. If I still have to keep the most important part of my reasoning in a separate text file, I haven’t solved that problem.
+
+I’ve also thought about AI inside the application itself. The first use I’d find helpful is a draft summary of existing evidence that points back to its sources and flags missing information. I’d want to review every conclusion before it appeared in a report. My own experience with coding assistants has made me wary of a well-written summary that sounds more certain than the records behind it.
+
+Packaging is another open question. A simpler distribution could save users a lot of setup time. But packaging a broken workflow would just make it easier to install a broken workflow. I’m keeping deployment and a larger hosted architecture behind the local acceptance work.
+
+## 10. What I would do differently
+
+If I started again, I’d take one finding all the way through the application before building a large set of integrations.
+
+I’d begin with a saved example. I’d give it a source, associate it with a service, attach evidence, review it, write down why I accepted or dismissed it and export the report. Then I’d repeat the exercise with a missing result, a duplicate observation and an interrupted job.
+
+That small set of examples would have forced me to design most of the relationships I ended up revisiting in December. It would also have given me a much better way to evaluate AI-generated changes. I could ask an agent to demonstrate what happened to the same examples before and after its work.
+
+I’d keep shorter development notes too. A commit reference, the symptom, the evidence, the change and the remaining uncertainty would have saved me hours of reconstructing context. A long chat history is useful for remembering how I got stuck. It’s a painful place to look for the answer to “Did I ever verify this?”
+
+When I started this project, I expected most of the learning to come from application security. A surprising amount came from following one piece of information through a browser, an API, a background task, a database transaction and eventually a PDF. I had to understand enough about each part to explain how they could disagree.
+
+I still want to build the workspace I pictured in November. The difference is that I have a very specific test for it now.
+
+If I open Vulnivity tomorrow morning and see **59 assets, 71 endpoints, three technologies and zero findings**, I want to be able to tell whether the assessment finished, what was left out and what I should do next.
+
+And I want to be able to close the terminal.
+
+---
+
+[Explore the Vulnivity repository](https://github.com/sanchit-mathr/Vulnivity) · [Browse the code discussed in this article](https://github.com/sanchit-mathr/Vulnivity/tree/94678b8)

@@ -1,0 +1,257 @@
+---
+name: 'Vulnivity'
+slug: 'vulnivity'
+subtitle: 'A Local-First Web Application Security Assessment Workspace'
+shortDescription: 'An ongoing security engineering project bringing together assessment management, asset inventory, scope authorization, execution monitoring, findings review, evidence management, and reporting.'
+longDescription: |
+  Vulnivity is an ongoing security engineering project that I started to explore how different stages of an authorized web application security assessment could be managed within a unified workspace.
+
+  The application brings together assessment management, asset inventory, scope authorization, execution monitoring, findings review, evidence management and reporting.
+
+  What began as an attempt to simplify fragmented security workflows gradually developed into a broader software engineering project involving asynchronous programming, relational database design, application architecture, background worker management and automated testing.
+cover: '/images/projects/vulnivity/assets-and-tech.png'
+coverAlt: 'Vulnivity Assets and Identified Technologies workspace showing scope status, scan status, and detected stack details'
+category: 'Application Security'
+status: 'Under Validation'
+statusLabel: 'Active Development · Under Validation'
+githubUrl: 'https://github.com/sanchit-mathr/Vulnivity'
+featured: true
+showOnHome: false
+order: 1
+techStack:
+  - 'Python'
+  - 'FastAPI'
+  - 'React'
+  - 'TypeScript'
+  - 'SQLite'
+  - 'SQLAlchemy'
+  - 'Alembic'
+  - 'WebSockets'
+  - 'Pytest'
+relatedArticles:
+  - 'building-vulnivity'
+---
+
+import ArchitectureDiagram from '@/components/mdx/ArchitectureDiagram.astro';
+import ComparisonTable from '@/components/mdx/ComparisonTable.astro';
+import ImageGallery from '@/components/mdx/ImageGallery.astro';
+import Note from '@/components/mdx/Note.astro';
+
+## Project Overview
+
+Vulnivity is a local-first web application security assessment platform designed to help security professionals organize and manage authorized assessment workflows.
+
+The project originated from a problem I encountered while learning web application penetration testing. Information collected during an assessment was frequently distributed across different applications, terminal outputs, browser sessions, screenshots and manually maintained documents.
+
+I wanted to explore whether these activities could be brought together within a single application while preserving the relationships between assets, observations, findings and supporting evidence.
+
+Development began in November 2026 under the name **Hacktivity** before the project was renamed **Vulnivity**. Since then, the architecture and development methodology have undergone several revisions as implementation challenges exposed limitations in the original design.
+
+## Key Implemented Capabilities
+
+- **Scope controls:** Authorized domains, URL patterns, and exclusions restrict testing to approved boundaries and separate candidate/out-of-scope resources from in-scope targets.
+- **Integrated security toolchain:** Seven tools (`OWASP ZAP`, `Nuclei`, `Nmap`, `Subfinder`, `httpx`, `Katana`, and `testssl.sh`) orchestrated across three scan profiles (`Passive`, `Standard`, and `Comprehensive`).
+- **Finding lifecycle:** Severity, confidence, four validation states, and six remediation states — including false-positive classification, risk acceptance, and remediation verification.
+- **PDF reporting:** Executive summary and full technical report generation with SHA-256 verification metadata and evidence-backed remediation guidance.
+
+## Screenshots
+
+<Note title="Click Any Screenshot to Enlarge">
+  These captures come from a local authorized lab environment (`pentest-ground.com:4280`). Views
+  containing local session IDs, lab launch tokens, or scratch test names were intentionally
+  excluded for hygiene.
+</Note>
+
+<ImageGallery
+  columns={3}
+  images={[
+    {
+      src: '/images/projects/vulnivity/new-assessment-target.png',
+      alt: 'Vulnivity New Assessment wizard showing target information and authorized scope rules',
+      caption: 'New Assessment — Target details & scope boundary inputs',
+    },
+    {
+      src: '/images/projects/vulnivity/new-assessment-profiles.png',
+      alt: 'Vulnivity scan profile selection (Passive, Standard, Comprehensive) with explicit authorization confirmation checkbox',
+      caption: 'Scan profiles & mandatory authorization confirmation gate',
+    },
+    {
+      src: '/images/projects/vulnivity/authorized-scope.png',
+      alt: 'Vulnivity Assessment Overview showing confirmed authorization and promoted in-scope hostnames',
+      caption: 'Confirmed authorization & promoted hostname scope audit trail',
+    },
+    {
+      src: '/images/projects/vulnivity/live-activity.png',
+      alt: 'Vulnivity Live Activity Console showing OWASP coverage tracking, TLS inspection, and zero-orphan result normalization',
+      caption: 'Live Activity Console — normalization & OWASP coverage events',
+    },
+    {
+      src: '/images/projects/vulnivity/assets-and-tech.png',
+      alt: 'Vulnivity Assets and Identified Technologies tab showing GraphQL, HTTP/3, OpenAPI, PHP, Swagger UI, and nginx',
+      caption: 'Assets & Tech — stack detection and scope/scan status',
+    },
+    {
+      src: '/images/projects/vulnivity/endpoints.png',
+      alt: 'Vulnivity Endpoints tab ranking discovered URLs by risk score, HTTP method, status, and discovery source',
+      caption: 'Endpoints inventory ranked by risk score and discovery source',
+    },
+    {
+      src: '/images/projects/vulnivity/assessment-findings.png',
+      alt: 'Vulnivity Findings tab within an assessment listing potential high-severity and low-severity issues',
+      caption: 'Assessment Findings view with explicit Potential validation state',
+    },
+    {
+      src: '/images/projects/vulnivity/global-findings.png',
+      alt: 'Vulnivity global Findings directory with severity, status, category, source, asset, and endpoint filters',
+      caption: 'Cross-assessment Findings directory and filters',
+    },
+    {
+      src: '/images/projects/vulnivity/tool-availability.png',
+      alt: 'Vulnivity Tool Availability screen reporting installed versions and clearly marking testssl.sh unavailable',
+      caption: 'Tool Availability — honest install, runtime & connectivity checks',
+    },
+  ]}
+/>
+
+## Project Objectives
+
+- Centralize assessment information.
+- Maintain explicit authorization boundaries.
+- Preserve relationships between discovered assets and recorded observations.
+- Improve execution transparency.
+- Provide structured findings and evidence management.
+- Support consistent assessment reporting.
+- Maintain visibility into incomplete and unsuccessful operations.
+- Reduce repetitive administrative work.
+
+## Application Architecture
+
+<ArchitectureDiagram
+  title="Vulnivity Application Architecture"
+  description="High-level component flow between the React and TypeScript interface, FastAPI application modules, background job execution, SQLite persistence, reporting, and live activity console."
+  diagram={`flowchart TB
+    UI["React and TypeScript Interface"]
+    API["FastAPI Application"]
+    AUTH["Authentication and Sessions"]
+    ASSESS["Assessment Management"]
+    SCOPE["Scope Management"]
+    JOBS["Background Job Management"]
+    MON["Execution Monitoring"]
+    PROC["Result Processing"]
+    INV["Asset Inventory"]
+    FIND["Findings and Evidence"]
+    DB[("SQLite Database")]
+    REP["Reporting"]
+    LIVE["Live Activity Console"]
+
+    UI --> API
+    UI <--> LIVE
+    API --> AUTH
+    API --> ASSESS
+    API --> SCOPE
+    ASSESS --> JOBS
+    JOBS --> MON
+    MON --> LIVE
+    MON --> PROC
+    PROC --> INV
+    PROC --> FIND
+    AUTH --> DB
+    SCOPE --> DB
+    INV --> DB
+    FIND --> DB
+    DB --> REP`}
+/>
+
+## Technology Stack
+
+<ComparisonTable
+  caption="Core technologies used in Vulnivity"
+  headers={['Component', 'Technology']}
+  rows={[
+    ['Frontend', 'React, TypeScript, Vite'],
+    ['Backend', 'Python, FastAPI'],
+    ['Database', 'SQLite'],
+    ['ORM', 'SQLAlchemy'],
+    ['Migrations', 'Alembic'],
+    ['Background execution', 'AsyncIO'],
+    ['Communication', 'REST APIs, WebSockets'],
+    ['Authentication', 'Local authentication and session management'],
+    ['Backend testing', 'Pytest'],
+    ['Code quality', 'Ruff, Mypy, ESLint'],
+    ['Version control', 'Git and GitHub'],
+  ]}
+/>
+
+## Engineering Challenges
+
+### Execution Transparency
+
+During an earlier development iteration, an assessment returned eleven potential findings despite a significant portion of the assessment being skipped. This highlighted a limitation in how the application communicated assessment completion and coverage.
+
+Subsequent development introduced more detailed execution outcomes, additional diagnostic information and improved visibility into result processing.
+
+### Database Concurrency
+
+Concurrent activity between background workers, frontend requests and report generation exposed transaction management and SQLite locking problems. The resulting changes included improvements to database configuration, transaction boundaries, rollback handling and recovery mechanisms.
+
+### Background Worker Reliability
+
+An assessment remained marked as running after its background worker had terminated unexpectedly. This resulted in the introduction of a worker watchdog, orphaned job detection and improvements to failure-state persistence.
+
+### Data Relationships
+
+The original implementation collected different categories of information without consistently preserving the relationships between them. The revised architecture introduced stronger relational modelling for assets, endpoints and technologies, together with improvements to data normalization and inventory presentation.
+
+### AI-Assisted Development
+
+Vulnivity has been developed with assistance from Kiro, Codex and Antigravity. Working across multiple AI development environments introduced additional challenges involving context management, conflicting implementations, documentation consistency and repository reconciliation. These experiences influenced how I structure requirements, review generated code and verify implementations.
+
+## Testing and Verification
+
+The testing strategy has evolved alongside the application. Current development practices include:
+
+- Unit testing.
+- Integration testing.
+- API validation.
+- Database migration testing.
+- Regression testing.
+- Failure scenario testing.
+- Static analysis.
+- Manual user acceptance testing.
+
+<Note title="Historical Development Checkpoint">
+  The December 2026 development records documented a checkpoint of 403 passing backend tests and
+  15 passing frontend tests. These are historical development results. Operational readiness and
+  complete end-to-end functionality remain subject to further validation.
+</Note>
+
+## Current Development Status
+
+<ComparisonTable
+  caption="Capability status overview"
+  headers={['Capability', 'Status']}
+  rows={[
+    ['Application foundation', 'Implemented'],
+    ['Local authentication', 'Implemented'],
+    ['Assessment management', 'Implemented'],
+    ['Asset relationships', 'Under validation'],
+    ['Scope management', 'Under validation'],
+    ['Live execution console', 'Implemented'],
+    ['Background worker recovery', 'Regression tested'],
+    ['Reporting', 'Further validation required'],
+    ['External integrations', 'Further validation required'],
+    ['Production readiness', 'Not established'],
+  ]}
+/>
+
+## Future Direction
+
+The immediate development priorities focus on improving reliability, maintaining accurate assessment records, strengthening verification and reducing installation complexity.
+
+Longer-term areas of interest include improved evidence management, manual assessment workflows, better reporting and carefully controlled AI-assisted analysis.
+
+The project remains under active development, with its architecture continuing to evolve through testing and practical implementation experience.
+
+## Repository
+
+Source code and repository history: [github.com/sanchit-mathr/Vulnivity](https://github.com/sanchit-mathr/Vulnivity).

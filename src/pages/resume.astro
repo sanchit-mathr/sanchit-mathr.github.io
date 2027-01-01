@@ -1,0 +1,346 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import { SITE } from '@/config';
+import { getResumeFileInfo } from '@/utils/content';
+import { formatDate } from '@/utils/dates';
+import { buildBreadcrumbJsonLd, resolveCanonicalUrl } from '@/utils/seo';
+
+const resume = getResumeFileInfo();
+const breadcrumbs = [
+  { name: 'Home', url: resolveCanonicalUrl('/') },
+  { name: 'Resume', url: resolveCanonicalUrl('/resume') },
+];
+---
+
+<BaseLayout
+  title="Resume"
+  description={`Public sanitized resume for ${SITE.author.name}: QA Engineer at Sarvika Technologies, Integrated M.Tech in Cyber Security (VIT Bhopal), CEH v12.`}
+  jsonLd={[buildBreadcrumbJsonLd(breadcrumbs)]}
+>
+  <div class="site-container py-12 sm:py-16">
+    <div class="print-hidden">
+      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Resume' }]} />
+    </div>
+
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
+      <div>
+        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight mb-2">{SITE.author.name}</h1>
+        <p class="font-mono text-xs sm:text-sm text-[var(--color-accent)] m-0">
+          {SITE.author.roleLine}
+        </p>
+        <p
+          class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[var(--color-text-secondary)] m-0"
+        >
+          {SITE.social.email && <a href={`mailto:${SITE.social.email}`}>{SITE.social.email}</a>}
+          {
+            SITE.social.github && (
+              <a href={SITE.social.github} target="_blank" rel="noopener noreferrer">
+                GitHub ↗
+              </a>
+            )
+          }
+          {
+            SITE.social.linkedin && (
+              <a href={SITE.social.linkedin} target="_blank" rel="noopener noreferrer">
+                LinkedIn ↗
+              </a>
+            )
+          }
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 print-hidden">
+        {
+          resume.exists && resume.lastUpdated && (
+            <span class="font-mono text-xs text-[var(--color-text-secondary)]">
+              PDF updated {formatDate(resume.lastUpdated)}
+            </span>
+          )
+        }
+        <button type="button" class="btn-secondary text-sm" data-print-resume>
+          Print / Save PDF
+        </button>
+        {
+          resume.exists && (
+            <a
+              href={resume.publicPath}
+              download={resume.fileName}
+              class="btn-primary text-sm"
+              aria-label="Download Resume PDF"
+            >
+              Download Resume
+            </a>
+          )
+        }
+      </div>
+    </div>
+
+    <div class="max-w-4xl space-y-6">
+      <section class="surface-card p-6" aria-labelledby="resume-summary">
+        <h2
+          id="resume-summary"
+          class="font-mono text-xs uppercase tracking-wider text-[var(--color-accent)] mb-3"
+        >
+          Professional Summary
+        </h2>
+        <p class="text-sm sm:text-[0.95rem] text-[var(--color-text)] leading-relaxed m-0">
+          {SITE.author.resumeSummary}
+        </p>
+      </section>
+
+      <section class="surface-card p-6" aria-labelledby="resume-exp">
+        <h2
+          id="resume-exp"
+          class="font-mono text-xs uppercase tracking-wider text-[var(--color-accent)] mb-4"
+        >
+          Professional Experience
+        </h2>
+        {
+          SITE.author.experience.map((job) => (
+            <div>
+              <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 mb-3">
+                <div>
+                  <h3 class="font-display font-semibold text-lg text-[var(--color-text)] m-0">
+                    {job.company} | {job.role}
+                  </h3>
+                  <p class="text-xs font-mono text-[var(--color-text-secondary)] m-0 mt-0.5">
+                    {job.location}
+                  </p>
+                </div>
+                <p class="font-mono text-xs text-[var(--color-accent)] shrink-0 m-0">
+                  {job.period}
+                </p>
+              </div>
+              <ul class="list-disc pl-5 space-y-2 text-sm text-[var(--color-text-secondary)] leading-relaxed m-0">
+                {job.highlights.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </section>
+
+      <section class="surface-card p-6" aria-labelledby="resume-skills">
+        <h2
+          id="resume-skills"
+          class="font-mono text-xs uppercase tracking-wider text-[var(--color-accent)] mb-4"
+        >
+          Core Skills
+        </h2>
+        <dl class="space-y-3 m-0 text-sm">
+          {
+            SITE.author.skills.map((group) => (
+              <div class="grid gap-1 sm:grid-cols-[220px_minmax(0,1fr)] sm:gap-4">
+                <dt class="font-semibold text-[var(--color-text)]">{group.category}</dt>
+                <dd class="text-[var(--color-text-secondary)] leading-relaxed m-0">
+                  {group.items.join(', ')}
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+
+      <section class="surface-card p-6" aria-labelledby="resume-projects">
+        <h2
+          id="resume-projects"
+          class="font-mono text-xs uppercase tracking-wider text-[var(--color-accent)] mb-4"
+        >
+          Selected Cybersecurity Projects
+        </h2>
+        <div class="space-y-5 text-sm">
+          <div>
+            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">
+              <h3 class="font-display font-semibold text-base m-0">
+                <a
+                  href="/projects/vulnivity"
+                  class="no-underline text-[var(--color-text)] hover:text-[var(--color-accent)]"
+                >
+                  Vulnivity | Web Application Vulnerability Assessment Platform
+                </a>
+              </h3>
+              <a
+                href="https://github.com/sanchit-mathr/Vulnivity"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-mono text-xs"
+              >
+                GitHub ↗
+              </a>
+            </div>
+            <ul
+              class="list-disc pl-5 space-y-1.5 text-[var(--color-text-secondary)] leading-relaxed m-0"
+            >
+              <li>
+                Local-first, scope-aware platform covering target scoping, reconnaissance,
+                vulnerability assessment, finding validation, evidence management, and PDF
+                reporting.
+              </li>
+              <li>
+                Scope controls using authorized domains, URL patterns, and exclusions; finding
+                lifecycle with four validation states and six remediation states.
+              </li>
+              <li>
+                Integrated seven security tools (OWASP ZAP, Nuclei, Nmap, Subfinder, httpx, Katana,
+                testssl.sh) across Passive, Standard, and Comprehensive scan profiles.
+              </li>
+            </ul>
+          </div>
+
+          <div class="pt-4 border-t border-[var(--color-border)]">
+            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-1.5">
+              <h3 class="font-display font-semibold text-base m-0">
+                <a
+                  href="/projects/soc-detection-lab"
+                  class="no-underline text-[var(--color-text)] hover:text-[var(--color-accent)]"
+                >
+                  SOC Detection &amp; Threat Hunting Lab | Completed Local Lab
+                </a>
+              </h3>
+              <a
+                href="https://github.com/sanchit-mathr/SOC-Detection-Lab"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-mono text-xs"
+              >
+                GitHub ↗
+              </a>
+            </div>
+            <ul
+              class="list-disc pl-5 space-y-1.5 text-[var(--color-text-secondary)] leading-relaxed m-0"
+            >
+              <li>
+                Isolated SOC lab using Windows 10, Kali Linux, Splunk Enterprise, Splunk Universal
+                Forwarder, Windows Event Logs, and Sysmon with baseline telemetry validation.
+              </li>
+              <li>
+                SPL detections and threat-hunting queries mapped to MITRE ATT&amp;CK: T1046 (network
+                scanning), T1110 (brute force), T1059.001 (PowerShell), and T1033 (user discovery).
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid gap-5 md:grid-cols-2">
+        <section class="surface-card p-6" aria-labelledby="resume-edu">
+          <h2
+            id="resume-edu"
+            class="font-mono text-xs uppercase tracking-wider text-[var(--color-accent)] mb-3"
+          >
+            Education
+          </h2>
+          {
+            SITE.author.education.map((edu) => (
+              <div class="space-y-1">
+                <p class="font-display font-semibold text-base text-[var(--color-text)] m-0">
+                  {edu.institution}
+                </p>
+                <p class="text-sm text-[var(--color-text-secondary)] m-0">
+                  {edu.degree} — {edu.specialization}
+                </p>
+                <p class="font-mono text-xs text-[var(--color-text-secondary)] m-0">
+                  {edu.period}
+                  {edu.cgpa ? ` · CGPA: ${edu.cgpa}` : ''}
+                </p>
+              </div>
+            ))
+          }
+        </section>
+
+        <section class="surface-card p-6" aria-labelledby="resume-certs">
+          <h2
+            id="resume-certs"
+            class="font-mono text-xs uppercase tracking-wider text-[var(--color-accent)] mb-3"
+          >
+            Certification
+          </h2>
+          <ul class="space-y-2 list-none pl-0 m-0">
+            {
+              SITE.author.certifications.map((cert) => (
+                <li class="space-y-1">
+                  <p class="font-display font-semibold text-base text-[var(--color-text)] m-0">
+                    {cert.name} ({cert.shortName} v12)
+                  </p>
+                  <p class="font-mono text-xs text-[var(--color-text-secondary)] m-0">
+                    {cert.issuer} · ID: {cert.credentialId} · Valid until {cert.expirationDate}
+                  </p>
+                  <a
+                    href={cert.verificationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-xs font-mono print-hidden"
+                  >
+                    Verify credential ↗
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+
+        <section class="surface-card p-6 md:col-span-2" aria-labelledby="resume-pub">
+          <h2
+            id="resume-pub"
+            class="font-mono text-xs uppercase tracking-wider text-[var(--color-accent)] mb-3"
+          >
+            Research Publication
+          </h2>
+          {
+            SITE.author.publications.map((pub) => (
+              <div class="space-y-1">
+                <p class="font-display font-semibold text-base text-[var(--color-text)] m-0">
+                  {pub.title}
+                </p>
+                <p class="text-sm text-[var(--color-text-secondary)] m-0">
+                  {pub.journal} ({pub.citation})
+                </p>
+                <p class="font-mono text-xs text-[var(--color-text-secondary)] m-0">
+                  DOI:{' '}
+                  <a href={pub.doiUrl} target="_blank" rel="noopener noreferrer">
+                    {pub.doi}
+                  </a>
+                </p>
+              </div>
+            ))
+          }
+        </section>
+      </div>
+
+      {
+        resume.exists && (
+          <div class="surface-card overflow-hidden print-hidden">
+            <object
+              data={resume.publicPath}
+              type="application/pdf"
+              class="w-full h-[78vh] min-h-[520px] block"
+              aria-label={`${SITE.author.name} Resume PDF`}
+            >
+              <div class="p-8 text-center space-y-4">
+                <p class="text-[var(--color-text-secondary)]">
+                  Inline PDF viewing is not supported in this browser.
+                </p>
+                <a
+                  href={resume.publicPath}
+                  class="btn-primary text-sm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open Resume PDF ↗
+                </a>
+              </div>
+            </object>
+          </div>
+        )
+      }
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  document.querySelectorAll('[data-print-resume]').forEach((btn) => {
+    btn.addEventListener('click', () => window.print());
+  });
+</script>

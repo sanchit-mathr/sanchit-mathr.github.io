@@ -1,0 +1,51 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import ArticleCard from '@/components/blog/ArticleCard.astro';
+import { getAllSeries, getPublishedBlogPosts } from '@/utils/content';
+import { buildBreadcrumbJsonLd, resolveCanonicalUrl } from '@/utils/seo';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedBlogPosts();
+  const seriesList = getAllSeries(posts);
+  return seriesList.map((series) => ({
+    params: { slug: series.slug },
+    props: { series },
+  }));
+}
+
+const { series } = Astro.props;
+const breadcrumbs = [
+  { name: 'Home', url: resolveCanonicalUrl('/') },
+  { name: 'Blog', url: resolveCanonicalUrl('/blog') },
+  { name: series.name, url: resolveCanonicalUrl(`/series/${series.slug}`) },
+];
+---
+
+<BaseLayout
+  title={`Series: ${series.name}`}
+  description={`Articles in the "${series.name}" series.`}
+  jsonLd={[buildBreadcrumbJsonLd(breadcrumbs)]}
+>
+  <div class="site-container py-12 sm:py-16">
+    <Breadcrumbs
+      items={[
+        { label: 'Home', href: '/' },
+        { label: 'Blog', href: '/blog' },
+        { label: series.name },
+      ]}
+    />
+
+    <p class="font-mono text-xs uppercase tracking-wider text-[var(--color-accent)] mb-2">
+      Article Series
+    </p>
+    <h1 class="text-3xl sm:text-4xl font-bold tracking-tight mb-2">{series.name}</h1>
+    <p class="text-[var(--color-text-secondary)] mb-10 font-mono text-sm">
+      {series.posts.length} published part{series.posts.length === 1 ? '' : 's'}
+    </p>
+
+    <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {series.posts.map((post) => <ArticleCard post={post} />)}
+    </div>
+  </div>
+</BaseLayout>

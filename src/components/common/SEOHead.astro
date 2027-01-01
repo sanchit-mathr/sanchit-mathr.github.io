@@ -1,0 +1,92 @@
+---
+import { SITE } from '@/config';
+import { resolveCanonicalUrl } from '@/utils/seo';
+
+interface Props {
+  title: string;
+  description?: string;
+  canonicalURL?: string;
+  ogType?: 'website' | 'article';
+  ogImage?: string;
+  ogImageAlt?: string;
+  pubDate?: Date;
+  updatedDate?: Date;
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown>[];
+}
+
+const {
+  title,
+  description = SITE.description,
+  canonicalURL,
+  ogType = 'website',
+  ogImage = SITE.defaultOgImage,
+  ogImageAlt = `${SITE.author.name} — ${SITE.author.roleLine}`,
+  pubDate,
+  updatedDate,
+  noindex = false,
+  jsonLd = [],
+} = Astro.props;
+
+const fullTitle =
+  title === SITE.title ? `${SITE.title} — Cybersecurity & Engineering` : `${title} | ${SITE.title}`;
+const canonical = resolveCanonicalUrl(Astro.url.pathname, canonicalURL);
+const absoluteOgImage = new URL(ogImage, SITE.url).toString();
+const safeJsonLd = (data: Record<string, unknown>) => JSON.stringify(data).replace(/</g, '\\u003c');
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="generator" content={Astro.generator} />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<meta name="color-scheme" content="light dark" />
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+<meta name="author" content={SITE.author.name} />
+<link rel="canonical" href={canonical} />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link
+  rel="alternate"
+  type="application/rss+xml"
+  title={`${SITE.title} — Technical Engineering Blog`}
+  href="/rss.xml"
+/>
+<link rel="sitemap" href="/sitemap-index.xml" />
+
+{noindex && <meta name="robots" content="noindex, nofollow" />}
+
+<!-- Open Graph -->
+<meta property="og:type" content={ogType} />
+<meta property="og:site_name" content={SITE.title} />
+<meta property="og:locale" content={SITE.locale} />
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={absoluteOgImage} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={ogImageAlt} />
+{
+  ogType === 'article' && pubDate && (
+    <meta property="article:published_time" content={pubDate.toISOString()} />
+  )
+}
+{
+  ogType === 'article' && updatedDate && (
+    <meta property="article:modified_time" content={updatedDate.toISOString()} />
+  )
+}
+{ogType === 'article' && <meta property="article:author" content={SITE.author.name} />}
+
+<!-- Twitter / Social Card -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={absoluteOgImage} />
+<meta name="twitter:image:alt" content={ogImageAlt} />
+
+{
+  jsonLd.map((entry) => (
+    <script is:inline type="application/ld+json" set:html={safeJsonLd(entry)} />
+  ))
+}

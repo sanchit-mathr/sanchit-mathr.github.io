@@ -1,0 +1,97 @@
+---
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@/styles/global.css';
+
+import { SITE } from '@/config';
+import SEOHead from '@/components/common/SEOHead.astro';
+import SiteHeader from '@/components/common/SiteHeader.astro';
+import SiteFooter from '@/components/common/SiteFooter.astro';
+import SearchModal from '@/components/common/SearchModal.astro';
+import LightboxModal from '@/components/common/LightboxModal.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  canonicalURL?: string;
+  ogType?: 'website' | 'article';
+  ogImage?: string;
+  ogImageAlt?: string;
+  pubDate?: Date;
+  updatedDate?: Date;
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown>[];
+  pagefindIgnore?: boolean;
+}
+
+const {
+  title,
+  description,
+  canonicalURL,
+  ogType,
+  ogImage,
+  ogImageAlt,
+  pubDate,
+  updatedDate,
+  noindex,
+  jsonLd,
+  pagefindIgnore = false,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang={SITE.language} data-theme="dark" class="dark">
+  <head>
+    <script is:inline>
+      (() => {
+        const key = 'theme-preference';
+        let theme = 'dark';
+        try {
+          const saved = localStorage.getItem(key);
+          if (saved === 'light' || saved === 'dark') {
+            theme = saved;
+          } else if (window.matchMedia('(prefers-color-scheme: light)').matches) {
+            theme = 'light';
+          }
+        } catch {
+          if (window.matchMedia('(prefers-color-scheme: light)').matches) {
+            theme = 'light';
+          }
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+      })();
+    </script>
+    <SEOHead
+      title={title}
+      description={description}
+      canonicalURL={canonicalURL}
+      ogType={ogType}
+      ogImage={ogImage}
+      ogImageAlt={ogImageAlt}
+      pubDate={pubDate}
+      updatedDate={updatedDate}
+      noindex={noindex}
+      jsonLd={jsonLd}
+    />
+  </head>
+  <body id="top" class="flex flex-col min-h-screen">
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <SiteHeader />
+    <main
+      id="main-content"
+      class="flex-1"
+      data-pagefind-body={pagefindIgnore ? undefined : ''}
+      data-pagefind-ignore={pagefindIgnore ? 'all' : undefined}
+    >
+      <slot />
+    </main>
+    <SiteFooter />
+    <SearchModal />
+    <LightboxModal />
+  </body>
+</html>

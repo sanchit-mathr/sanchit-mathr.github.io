@@ -1,0 +1,36 @@
+---
+interface Props {
+  title?: string;
+  lang?: string;
+  code?: string;
+}
+
+const { title, lang, code } = Astro.props;
+const headerLabel = title || lang || 'Code';
+---
+
+<div class="code-block-wrapper has-header" data-code-wrapper>
+  <div class="code-block-header">
+    <span class="truncate">{headerLabel}</span>
+    <div class="flex items-center gap-2 shrink-0">
+      {title && lang && <span class="uppercase text-[11px] opacity-80">{lang}</span>}
+      <button
+        type="button"
+        class="code-copy-btn"
+        data-copy-code
+        aria-label="Copy code to clipboard"
+      >
+        Copy
+      </button>
+    </div>
+  </div>
+  {
+    code !== undefined ? (
+      <pre class="astro-code">
+        <code>{code}</code>
+      </pre>
+    ) : (
+      <slot />
+    )
+  }
+</div>

@@ -1,0 +1,36 @@
+---
+import { isSafeHref } from '@/utils/urls';
+
+interface Props {
+  title: string;
+  url: string;
+  source?: string;
+  note?: string;
+}
+
+const { title, url, source, note } = Astro.props;
+const safe = isSafeHref(url);
+---
+
+<div
+  class="my-4 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3"
+>
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    {
+      safe ? (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-medium text-sm sm:text-base"
+        >
+          {title}
+        </a>
+      ) : (
+        <span class="font-medium text-sm sm:text-base text-[var(--color-text)]">{title}</span>
+      )
+    }
+    {source && <span class="badge-mono">{source}</span>}
+  </div>
+  {note && <p class="text-xs sm:text-sm text-[var(--color-text-secondary)] mt-1 m-0">{note}</p>}
+</div>

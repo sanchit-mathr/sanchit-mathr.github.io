@@ -1,0 +1,41 @@
+---
+import type { BlogEntry } from '@/utils/content';
+import ArticleCard from '@/components/blog/ArticleCard.astro';
+
+interface Props {
+  posts: BlogEntry[];
+}
+
+const { posts } = Astro.props;
+---
+
+{
+  posts.length > 0 && (
+    <section
+      class="py-9 sm:py-11 border-b border-[var(--color-border)]"
+      aria-labelledby="latest-articles-heading"
+    >
+      <div class="site-container">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-5">
+          <h2 id="latest-articles-heading" class="text-xl sm:text-2xl font-semibold m-0">
+            Latest Technical Articles
+          </h2>
+          <a href="/blog" class="text-sm font-medium no-underline hover:underline">
+            View all articles →
+          </a>
+        </div>
+
+        <div
+          class:list={[
+            'grid gap-5',
+            posts.length === 1 ? 'max-w-3xl' : 'md:grid-cols-2 lg:grid-cols-3',
+          ]}
+        >
+          {posts.map((post) => (
+            <ArticleCard post={post} />
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}

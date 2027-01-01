@@ -1,0 +1,41 @@
+---
+name: 'SOC Detection Lab'
+slug: 'soc-detection-lab'
+shortDescription: 'Isolated virtual SOC environment using Windows 10, Kali Linux, Sysmon, and Splunk Enterprise to validate telemetry baselines, write MITRE ATT&CK-mapped SPL detections, and investigate simulated attacks.'
+category: 'Security Operations · Detection Engineering'
+status: 'Completed'
+statusLabel: 'Completed Local Lab'
+githubUrl: 'https://github.com/sanchit-mathr/SOC-Detection-Lab'
+featured: false
+showOnHome: true
+order: 2
+techStack:
+  - 'Splunk'
+  - 'SPL'
+  - 'Sysmon'
+  - 'Windows'
+  - 'Kali Linux'
+  - 'MITRE ATT&CK'
+---
+
+## Overview
+
+Built and completed an isolated SOC environment using Windows 10, Kali Linux, and Splunk Enterprise, connecting controlled attack simulation with endpoint telemetry, detection, and incident investigation.
+
+## Implementation Highlights
+
+- **Centralized logging:** Configured Splunk Universal Forwarder, Windows Event Logs, and Sysmon; validated telemetry baselines before attack simulation to distinguish monitoring gaps from undetected activity.
+- **MITRE ATT&CK-mapped SPL detections & threat hunting:**
+  - `T1046` — Network Service Discovery (network scanning)
+  - `T1110` — Brute Force (authentication attempts)
+  - `T1059.001` — PowerShell execution
+  - `T1033` — System Owner/User Discovery
+- **Investigation & reliability:** Documented indicators and attack timelines, built dashboards for repeatable analysis with remediation recommendations, and resolved log-permission, connectivity, and indexing issues to keep monitoring reliable.
+
+## Status
+
+Lab implementation completed, according to the repository documentation.
+
+## Repository
+
+Explore the lab documentation and setup details at [github.com/sanchit-mathr/SOC-Detection-Lab](https://github.com/sanchit-mathr/SOC-Detection-Lab).

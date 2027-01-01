@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.astro/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Testing artifacts
+playwright-report/
+test-results/
+coverage/
+.lighthouseci/
+lighthouse-report.*
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor directories
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Private drafts / local notes (never commit)
+private/
+*.private.md
+*.private.mdx

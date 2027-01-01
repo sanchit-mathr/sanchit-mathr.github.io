@@ -1,0 +1,40 @@
+---
+interface Props {
+  src: string;
+  alt: string;
+  caption?: string;
+  width?: number;
+  height?: number;
+}
+
+const { src, alt, caption, width, height } = Astro.props;
+---
+
+<figure class="my-7">
+  <button
+    type="button"
+    class="block w-full text-left p-0 border-0 bg-transparent cursor-zoom-in group rounded-md focus-visible:outline-offset-4"
+    data-lightbox-image
+    data-src={src}
+    data-alt={alt}
+    data-caption={caption ?? ''}
+    aria-label={`Enlarge image: ${alt}`}
+  >
+    <img
+      src={src}
+      alt={alt}
+      width={width}
+      height={height}
+      loading="lazy"
+      decoding="async"
+      class="w-full h-auto rounded-md border border-[var(--color-border)] group-hover:border-[var(--color-accent)] transition-colors"
+    />
+  </button>
+  {
+    caption && (
+      <figcaption class="mt-2.5 text-center text-xs sm:text-sm text-[var(--color-text-secondary)]">
+        {caption}
+      </figcaption>
+    )
+  }
+</figure>

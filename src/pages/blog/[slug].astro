@@ -1,0 +1,280 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import TagList from '@/components/common/TagList.astro';
+import TableOfContents from '@/components/blog/TableOfContents.astro';
+import ReadingProgress from '@/components/blog/ReadingProgress.astro';
+import ArticleActions from '@/components/blog/ArticleActions.astro';
+import SeriesNav from '@/components/blog/SeriesNav.astro';
+import PrevNextNav from '@/components/blog/PrevNextNav.astro';
+import RelatedArticles from '@/components/blog/RelatedArticles.astro';
+import ArticleEnhancements from '@/components/blog/ArticleEnhancements.astro';
+import { SITE } from '@/config';
+import {
+  getAllProjects,
+  getAllSeries,
+  getBlogSlug,
+  getPrevNextPosts,
+  getProjectSlug,
+  getPublishedBlogPosts,
+  getRelatedPosts,
+  getVisibleBlogPosts,
+} from '@/utils/content';
+import { formatDate } from '@/utils/dates';
+import { calculateReadingTime } from '@/utils/readingTime';
+import { slugify } from '@/utils/slug';
+import { buildBlogPostingJsonLd, buildBreadcrumbJsonLd, resolveCanonicalUrl } from '@/utils/seo';
+
+export async function getStaticPaths() {
+  const posts = await getVisibleBlogPosts();
+  return posts.map((post) => ({
+    params: { slug: getBlogSlug(post) },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const slug = getBlogSlug(post);
+const { Content, headings } = await render(post);
+
+const publishedPosts = await getPublishedBlogPosts();
+const allProjects = await getAllProjects();
+
+const readingTime = calculateReadingTime(post.body ?? '');
+const authorName = post.data.author ?? SITE.author.name;
+const canonicalUrl = resolveCanonicalUrl(`/blog/${slug}`, post.data.canonicalURL);
+const breadcrumbLabel = post.data.breadcrumbTitle ?? post.data.title;
+
+const { prev, next } = post.data.draft
+  ? { prev: null, next: null }
+  : getPrevNextPosts(publishedPosts, slug);
+
+const relatedArticles = getRelatedPosts(publishedPosts, post, 3);
+const relatedProjects = allProjects.filter((project) =>
+  post.data.relatedProjects.includes(getProjectSlug(project)),
+);
+
+const seriesEntry = post.data.series
+  ? getAllSeries(publishedPosts).find((s) => s.slug === slugify(post.data.series!))
+  : null;
+
+const breadcrumbs = [
+  { name: 'Home', url: resolveCanonicalUrl('/') },
+  { name: 'Blog', url: resolveCanonicalUrl('/blog') },
+  { name: post.data.title, url: canonicalUrl },
+];
+
+const jsonLd = [
+  buildBlogPostingJsonLd({
+    title: post.data.title,
+    description: post.data.description,
+    url: canonicalUrl,
+    imageUrl: post.data.cover ? new URL(post.data.cover, SITE.url).toString() : undefined,
+    author: authorName,
+    pubDate: post.data.pubDate,
+    updatedDate: post.data.updatedDate,
+    category: post.data.category,
+    tags: post.data.tags,
+    wordCount: readingTime.wordCount,
+  }),
+  buildBreadcrumbJsonLd(breadcrumbs),
+];
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  canonicalURL={post.data.canonicalURL}
+  ogType="article"
+  ogImage={post.data.cover}
+  ogImageAlt={post.data.coverAlt ?? post.data.title}
+  pubDate={post.data.pubDate}
+  updatedDate={post.data.updatedDate}
+  noindex={post.data.draft}
+  jsonLd={jsonLd}
+  pagefindIgnore={post.data.draft}
+>
+  <ReadingProgress />
+
+  <div class="site-container py-10 sm:py-14">
+    <Breadcrumbs
+      items={[
+        { label: 'Home', href: '/' },
+        { label: 'Blog', href: '/blog' },
+        { label: breadcrumbLabel },
+      ]}
+    />
+
+    {
+      post.data.draft && (
+        <div
+          class="mb-8 rounded-md border-l-4 px-4 py-3 text-sm"
+          style="background-color: var(--color-draft-bg); border-color: var(--color-draft-border); color: var(--color-draft-text);"
+          role="status"
+        >
+          <strong class="font-display">Draft Preview (Development Only):</strong> This article has{' '}
+          <code>draft: true</code> and is excluded from production routes, search, RSS, sitemap, and
+          recommendations.
+        </div>
+      )
+    }
+
+    <div class="xl:grid xl:grid-cols-[minmax(0,740px)_260px] xl:gap-12 xl:justify-between">
+      <article class="reading-container min-w-0">
+        <header class="mb-8 pb-8 border-b border-[var(--color-border)]">
+          <div class="flex flex-wrap items-center gap-2 mb-4">
+            <span class="badge-mono badge-accent">{post.data.category}</span>
+            {
+              post.data.series && (
+                <a
+                  href={`/series/${slugify(post.data.series)}`}
+                  class="badge-mono no-underline hover:border-[var(--color-accent)]"
+                >
+                  Series: {post.data.series}
+                  {post.data.seriesOrder ? ` · Part ${post.data.seriesOrder}` : ''}
+                </a>
+              )
+            }
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight leading-[1.15] mb-3">
+            {post.data.title}
+          </h1>
+
+          {
+            post.data.subtitle && (
+              <p class="text-lg sm:text-xl text-[var(--color-text-secondary)] leading-relaxed mb-5">
+                {post.data.subtitle}
+              </p>
+            )
+          }
+
+          <div
+            class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm font-mono text-[var(--color-text-secondary)]"
+          >
+            <span>{authorName}</span>
+            <span aria-hidden="true">·</span>
+            {
+              post.data.pubDate ? (
+                <time datetime={post.data.pubDate.toISOString()}>
+                  Published {formatDate(post.data.pubDate)}
+                </time>
+              ) : (
+                <span>Unpublished draft</span>
+              )
+            }
+            {
+              post.data.updatedDate && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <time datetime={post.data.updatedDate.toISOString()}>
+                    Updated {formatDate(post.data.updatedDate)}
+                  </time>
+                </>
+              )
+            }
+            <span aria-hidden="true">·</span>
+            <span data-pagefind-meta="readingTime">{readingTime.label}</span>
+          </div>
+
+          {
+            post.data.tags.length > 0 && (
+              <div class="mt-5">
+                <TagList tags={post.data.tags} />
+              </div>
+            )
+          }
+
+          {
+            post.data.cover && (
+              <figure class="mt-7 mb-0">
+                <button
+                  type="button"
+                  class="block w-full p-0 border-0 bg-transparent cursor-zoom-in rounded-md"
+                  data-lightbox-image
+                  data-src={post.data.cover}
+                  data-alt={post.data.coverAlt ?? post.data.title}
+                  aria-label={`Enlarge cover image: ${post.data.coverAlt ?? post.data.title}`}
+                >
+                  <img
+                    src={post.data.cover}
+                    alt={post.data.coverAlt ?? post.data.title}
+                    class="w-full h-auto rounded-md border border-[var(--color-border)]"
+                  />
+                </button>
+              </figure>
+            )
+          }
+        </header>
+
+        {
+          seriesEntry && (
+            <SeriesNav seriesName={seriesEntry.name} posts={seriesEntry.posts} currentSlug={slug} />
+          )
+        }
+
+        <TableOfContents headings={headings} variant="mobile" />
+
+        <div class="article-prose" data-article-body>
+          <Content />
+        </div>
+
+        {
+          post.data.references.length > 0 && (
+            <section
+              class="mt-12 pt-8 border-t border-[var(--color-border)]"
+              aria-labelledby="references-heading"
+            >
+              <h2 id="references-heading" class="text-xl font-semibold mb-4">
+                References
+              </h2>
+              <ol class="list-decimal pl-5 space-y-2 text-sm text-[var(--color-text-secondary)]">
+                {post.data.references.map((ref) => (
+                  <li>
+                    <a href={ref.url} target="_blank" rel="noopener noreferrer">
+                      {ref.title}
+                    </a>
+                    {ref.note && <span class="block text-xs mt-0.5">{ref.note}</span>}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )
+        }
+
+        {
+          relatedProjects.length > 0 && (
+            <section
+              class="mt-10 pt-8 border-t border-[var(--color-border)]"
+              aria-labelledby="article-projects-heading"
+            >
+              <h2 id="article-projects-heading" class="text-lg font-semibold mb-3">
+                Related Projects
+              </h2>
+              <div class="flex flex-wrap gap-2.5">
+                {relatedProjects.map((project) => (
+                  <a href={`/projects/${getProjectSlug(project)}`} class="btn-secondary text-sm">
+                    {project.data.name}
+                  </a>
+                ))}
+              </div>
+            </section>
+          )
+        }
+
+        <ArticleActions url={canonicalUrl} title={post.data.title} />
+
+        <PrevNextNav prev={prev} next={next} />
+      </article>
+
+      <aside aria-label="Article navigation">
+        <TableOfContents headings={headings} variant="desktop" />
+      </aside>
+    </div>
+
+    <RelatedArticles posts={relatedArticles} />
+  </div>
+
+  <ArticleEnhancements />
+</BaseLayout>

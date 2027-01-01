@@ -1,0 +1,49 @@
+---
+import type { BlogEntry } from '@/utils/content';
+import { getBlogSlug } from '@/utils/content';
+import { slugify } from '@/utils/slug';
+
+interface Props {
+  seriesName: string;
+  posts: BlogEntry[];
+  currentSlug: string;
+}
+
+const { seriesName, posts, currentSlug } = Astro.props;
+const seriesSlug = slugify(seriesName);
+---
+
+{
+  posts.length > 0 && (
+    <nav class="surface-card p-5 mb-8" aria-label={`Series: ${seriesName}`}>
+      <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--color-accent)] m-0 mb-1">
+        Article Series
+      </p>
+      <p class="font-display font-semibold text-base m-0 mb-3">
+        <a
+          href={`/series/${seriesSlug}`}
+          class="no-underline text-[var(--color-text)] hover:text-[var(--color-accent)]"
+        >
+          {seriesName}
+        </a>
+      </p>
+      <ol class="list-decimal pl-5 space-y-1.5 text-sm m-0">
+        {posts.map((post) => {
+          const slug = getBlogSlug(post);
+          const isCurrent = slug === currentSlug;
+          return (
+            <li>
+              {isCurrent ? (
+                <span class="font-medium text-[var(--color-text)]" aria-current="page">
+                  {post.data.title}
+                </span>
+              ) : (
+                <a href={`/blog/${slug}`}>{post.data.title}</a>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  )
+}

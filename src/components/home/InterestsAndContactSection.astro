@@ -1,0 +1,58 @@
+---
+import { SITE } from '@/config';
+
+const hasLinkedin = Boolean(SITE.social.linkedin);
+const hasEmail = Boolean(SITE.social.email);
+---
+
+<section class="pt-9 sm:pt-11" aria-labelledby="contact-heading">
+  <div class="site-container">
+    <div
+      class="surface-card p-5 sm:p-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
+    >
+      <div class="space-y-1 max-w-xl">
+        <h2 id="contact-heading" class="text-xl font-semibold m-0">
+          {SITE.author.contactHeading}
+        </h2>
+        <p class="text-sm text-[var(--color-prose-body)] leading-relaxed m-0">
+          Open to discussions and opportunities in application security, security operations,
+          software testing, and security automation.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        {
+          hasEmail && (
+            <a href={`mailto:${SITE.social.email}`} class="btn-primary text-sm py-2 px-3.5">
+              Email Me
+            </a>
+          )
+        }
+        {
+          hasLinkedin && (
+            <a
+              href={SITE.social.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-secondary text-sm py-2 px-3.5"
+            >
+              LinkedIn ↗
+            </a>
+          )
+        }
+        {
+          SITE.social.github && (
+            <a
+              href={SITE.social.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-secondary text-sm py-2 px-3.5"
+            >
+              GitHub ↗
+            </a>
+          )
+        }
+      </div>
+    </div>
+  </div>
+</section>

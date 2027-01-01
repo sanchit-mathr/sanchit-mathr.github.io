@@ -1,0 +1,50 @@
+---
+import { getPublishedBlogPosts, getBlogSlug } from '@/utils/content';
+import { slugify } from '@/utils/slug';
+
+interface Props {
+  name: string;
+  currentSlug?: string;
+}
+
+const { name, currentSlug } = Astro.props;
+const seriesSlug = slugify(name);
+const posts = (await getPublishedBlogPosts())
+  .filter((p) => p.data.series && slugify(p.data.series) === seriesSlug)
+  .sort((a, b) => (a.data.seriesOrder ?? 999) - (b.data.seriesOrder ?? 999));
+---
+
+{
+  posts.length > 0 && (
+    <nav class="my-6 surface-card p-4 sm:p-5" aria-label={`Article series: ${name}`}>
+      <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--color-accent)] m-0 mb-1">
+        Series
+      </p>
+      <p class="font-display font-semibold text-base m-0 mb-3">
+        <a
+          href={`/series/${seriesSlug}`}
+          class="no-underline text-[var(--color-text)] hover:text-[var(--color-accent)]"
+        >
+          {name}
+        </a>
+      </p>
+      <ol class="pl-5 space-y-1.5 text-sm m-0 list-decimal">
+        {posts.map((post) => {
+          const slug = getBlogSlug(post);
+          const isCurrent = slug === currentSlug;
+          return (
+            <li class="m-0">
+              {isCurrent ? (
+                <span class="font-medium text-[var(--color-text)]" aria-current="page">
+                  {post.data.title} (this article)
+                </span>
+              ) : (
+                <a href={`/blog/${slug}`}>{post.data.title}</a>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  )
+}

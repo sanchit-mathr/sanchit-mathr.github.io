@@ -1,0 +1,74 @@
+---
+import type { ProjectEntry } from '@/utils/content';
+import { getProjectSlug } from '@/utils/content';
+import StatusBadge from './StatusBadge.astro';
+
+interface Props {
+  project: ProjectEntry;
+}
+
+const { project } = Astro.props;
+const slug = getProjectSlug(project);
+---
+
+<article class="surface-card p-6 flex flex-col h-full">
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+    <span class="font-mono text-xs text-[var(--color-text-secondary)]">
+      {project.data.category}
+    </span>
+    <StatusBadge status={project.data.status} label={project.data.statusLabel} />
+  </div>
+
+  <h3 class="text-xl font-semibold mb-2">
+    <a
+      href={`/projects/${slug}`}
+      class="no-underline text-[var(--color-text)] hover:text-[var(--color-accent)] transition-colors"
+    >
+      {project.data.name}
+    </a>
+  </h3>
+
+  <p class="text-sm sm:text-[0.95rem] text-[var(--color-text-secondary)] leading-relaxed flex-1">
+    {project.data.shortDescription}
+  </p>
+
+  {
+    project.data.techStack.length > 0 && (
+      <ul class="mt-4 flex flex-wrap gap-1.5 list-none pl-0" aria-label="Technology stack">
+        {project.data.techStack.map((tech) => (
+          <li class="badge-mono">{tech}</li>
+        ))}
+      </ul>
+    )
+  }
+
+  <div
+    class="mt-5 pt-4 border-t border-[var(--color-border)] flex flex-wrap items-center gap-4 text-sm font-medium"
+  >
+    <a href={`/projects/${slug}`} class="no-underline hover:underline"> View details → </a>
+    {
+      project.data.githubUrl && (
+        <a
+          href={project.data.githubUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="no-underline text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] transition-colors"
+        >
+          GitHub ↗
+        </a>
+      )
+    }
+    {
+      project.data.liveDemoUrl && (
+        <a
+          href={project.data.liveDemoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="no-underline text-[var(--color-text-secondary)] hover:text-[var(--color-accent)] transition-colors"
+        >
+          Live demo ↗
+        </a>
+      )
+    }
+  </div>
+</article>

@@ -1,0 +1,399 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import { SITE } from '@/config';
+import { buildBreadcrumbJsonLd, buildPersonJsonLd, resolveCanonicalUrl } from '@/utils/seo';
+
+const breadcrumbs = [
+  { name: 'Home', url: resolveCanonicalUrl('/') },
+  { name: 'About', url: resolveCanonicalUrl('/about') },
+];
+
+const [leadParagraph, ...remainingParagraphs] = SITE.author.aboutParagraphs;
+const narrativeSections = [
+  {
+    heading: 'Background & Foundations',
+    paragraphs: remainingParagraphs.slice(0, 2),
+  },
+  {
+    heading: 'Quality Assurance & Engineering Mindset',
+    paragraphs: remainingParagraphs.slice(2, 4),
+  },
+  {
+    heading: 'Building, Labs & Writing',
+    paragraphs: remainingParagraphs.slice(4),
+  },
+].filter((section) => section.paragraphs.length > 0);
+
+const primaryJob = SITE.author.experience[0];
+const primaryEdu = SITE.author.education[0];
+const primaryCert = SITE.author.certifications[0];
+const primaryPub = SITE.author.publications[0];
+---
+
+<BaseLayout
+  title="About"
+  description={`About ${SITE.author.name}: Integrated M.Tech graduate in Cyber Security from VIT Bhopal University, EC-Council Certified Ethical Hacker (CEH), currently working in Software Quality Assurance.`}
+  jsonLd={[buildPersonJsonLd(), buildBreadcrumbJsonLd(breadcrumbs)]}
+>
+  <div class="site-container py-12 sm:py-16">
+    <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'About' }]} />
+
+    <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14 items-start">
+      <div class="min-w-0">
+        <p class="font-mono text-xs uppercase tracking-widest text-[var(--color-accent)] mb-3">
+          Profile
+        </p>
+        <h1 class="text-3xl sm:text-[2.75rem] font-semibold tracking-tight leading-[1.1] mb-6">
+          About Me
+        </h1>
+
+        <p
+          class="text-lg sm:text-[1.2rem] leading-[1.68] text-[var(--color-text)] border-l-2 border-[var(--color-accent)] pl-5 py-0.5 max-w-[64ch] text-pretty"
+        >
+          {leadParagraph}
+        </p>
+
+        <div class="mt-10 space-y-9 max-w-[65ch]">
+          {
+            narrativeSections.map((section) => (
+              <section>
+                <h2 class="text-lg sm:text-xl font-semibold text-[var(--color-text)] mb-3">
+                  {section.heading}
+                </h2>
+                <div class="space-y-4 text-[0.98rem] sm:text-[1.03rem] leading-[1.78] text-[var(--color-prose-body)] text-pretty">
+                  {section.paragraphs.map((paragraph) => (
+                    <p class="m-0">{paragraph}</p>
+                  ))}
+                </div>
+              </section>
+            ))
+          }
+        </div>
+      </div>
+
+      <aside class="lg:sticky lg:top-24 surface-card p-6 space-y-5" aria-label="Profile snapshot">
+        <p class="font-mono text-[11px] uppercase tracking-widest text-[var(--color-accent)] m-0">
+          At a Glance
+        </p>
+
+        <dl class="space-y-4 text-sm m-0">
+          {
+            primaryJob && (
+              <div>
+                <dt class="font-mono text-[11px] uppercase tracking-wider text-[var(--color-text-secondary)]">
+                  Current Role
+                </dt>
+                <dd class="text-[var(--color-text)] font-medium mt-0.5 m-0">{primaryJob.role}</dd>
+                <dd class="text-xs text-[var(--color-text-secondary)] m-0 mt-0.5">
+                  {primaryJob.company}
+                </dd>
+                <dd class="text-xs font-mono text-[var(--color-text-secondary)] m-0">
+                  {primaryJob.period}
+                </dd>
+              </div>
+            )
+          }
+
+          {
+            primaryEdu && (
+              <div>
+                <dt class="font-mono text-[11px] uppercase tracking-wider text-[var(--color-text-secondary)]">
+                  Education
+                </dt>
+                <dd class="text-[var(--color-text)] font-medium mt-0.5 m-0">
+                  Integrated M.Tech · Cyber Security
+                </dd>
+                <dd class="text-xs text-[var(--color-text-secondary)] m-0 mt-0.5">
+                  {primaryEdu.institution} ({primaryEdu.period})
+                </dd>
+                {primaryEdu.cgpa && (
+                  <dd class="text-xs font-mono text-[var(--color-text-secondary)] m-0">
+                    CGPA: {primaryEdu.cgpa}
+                  </dd>
+                )}
+              </div>
+            )
+          }
+
+          {
+            primaryCert && (
+              <div>
+                <dt class="font-mono text-[11px] uppercase tracking-wider text-[var(--color-text-secondary)]">
+                  Certification
+                </dt>
+                <dd class="text-[var(--color-text)] font-medium mt-0.5 m-0">
+                  {primaryCert.shortName} v12 · {primaryCert.issuer}
+                </dd>
+                <dd class="font-mono text-xs text-[var(--color-text-secondary)] m-0">
+                  ID: {primaryCert.credentialId}
+                </dd>
+              </div>
+            )
+          }
+
+          {
+            primaryPub && (
+              <div>
+                <dt class="font-mono text-[11px] uppercase tracking-wider text-[var(--color-text-secondary)]">
+                  Publication
+                </dt>
+                <dd class="text-[var(--color-text)] font-medium mt-0.5 m-0">ISJEM · April 2025</dd>
+                <dd class="font-mono text-xs text-[var(--color-text-secondary)] m-0">
+                  <a href={primaryPub.doiUrl} target="_blank" rel="noopener noreferrer">
+                    DOI: {primaryPub.doi}
+                  </a>
+                </dd>
+              </div>
+            )
+          }
+        </dl>
+
+        <div class="pt-4 border-t border-[var(--color-border)] flex flex-col gap-2">
+          <a href="/resume" class="btn-primary text-sm w-full">View Resume</a>
+          <div class="grid grid-cols-2 gap-2">
+            <a href="/projects" class="btn-secondary text-xs py-2">Projects</a>
+            <a href="/blog" class="btn-secondary text-xs py-2">Blog</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="mt-16 space-y-14">
+      <section
+        class="pt-12 border-t border-[var(--color-border)]"
+        aria-labelledby="experience-heading"
+      >
+        <h2 id="experience-heading" class="text-2xl font-semibold mb-5">Professional Experience</h2>
+        {
+          SITE.author.experience.map((job) => (
+            <article class="surface-card p-6 sm:p-7">
+              <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 mb-4">
+                <div>
+                  <h3 class="text-lg sm:text-xl font-semibold m-0">
+                    {job.company} · {job.role}
+                  </h3>
+                  <p class="font-mono text-xs text-[var(--color-text-secondary)] mt-0.5 m-0">
+                    {job.location}
+                  </p>
+                </div>
+                <p class="font-mono text-xs text-[var(--color-accent)] shrink-0 m-0">
+                  {job.period}
+                </p>
+              </div>
+              <ul class="list-disc pl-5 space-y-2.5 text-sm sm:text-[0.96rem] text-[var(--color-prose-body)] leading-relaxed m-0 max-w-4xl">
+                {job.highlights.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            </article>
+          ))
+        }
+      </section>
+
+      <section
+        class="pt-12 border-t border-[var(--color-border)] grid gap-5 lg:grid-cols-2"
+        aria-label="Certifications and education"
+      >
+        {
+          SITE.author.certifications.map((cert) => (
+            <article class="surface-card p-6 flex flex-col">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <p class="font-mono text-xs uppercase tracking-wider text-[var(--color-accent)] m-0">
+                  Certification · {cert.issuer}
+                </p>
+                <span class="badge-mono badge-accent">{cert.shortName}</span>
+              </div>
+              <h2 class="text-xl font-semibold mb-2">{cert.name}</h2>
+              <p class="text-sm text-[var(--color-prose-body)] leading-relaxed mb-5">
+                {cert.description}
+              </p>
+              <dl class="grid grid-cols-2 gap-4 text-xs sm:text-sm border-t border-[var(--color-border)] pt-4 mb-5 m-0">
+                <div>
+                  <dt class="font-mono text-[11px] uppercase tracking-wider text-[var(--color-text-secondary)]">
+                    Credential ID
+                  </dt>
+                  <dd class="font-mono text-[var(--color-text)] mt-1 m-0">{cert.credentialId}</dd>
+                </div>
+                <div>
+                  <dt class="font-mono text-[11px] uppercase tracking-wider text-[var(--color-text-secondary)]">
+                    Status
+                  </dt>
+                  <dd class="text-[var(--color-text)] mt-1 m-0">{cert.status}</dd>
+                </div>
+                <div>
+                  <dt class="font-mono text-[11px] uppercase tracking-wider text-[var(--color-text-secondary)]">
+                    Issue Date
+                  </dt>
+                  <dd class="text-[var(--color-text)] mt-1 m-0">{cert.issueDate}</dd>
+                </div>
+                <div>
+                  <dt class="font-mono text-[11px] uppercase tracking-wider text-[var(--color-text-secondary)]">
+                    Expiration Date
+                  </dt>
+                  <dd class="text-[var(--color-text)] mt-1 m-0">{cert.expirationDate}</dd>
+                </div>
+              </dl>
+              <div class="mt-auto">
+                <a
+                  href={cert.verificationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-secondary text-sm"
+                >
+                  EC-Council Verification ↗
+                </a>
+              </div>
+            </article>
+          ))
+        }
+
+        {
+          SITE.author.education.map((edu) => (
+            <article class="surface-card p-6 flex flex-col">
+              <p class="font-mono text-xs uppercase tracking-wider text-[var(--color-accent)] mb-3 m-0">
+                Education · {edu.period}
+              </p>
+              <h2 class="text-xl font-semibold mb-1">{edu.degree}</h2>
+              <p class="text-sm font-medium text-[var(--color-text)] mb-1 m-0">
+                {edu.specialization}
+              </p>
+              <p class="font-mono text-xs text-[var(--color-text-secondary)] mb-4 m-0">
+                {edu.institution}
+                {edu.cgpa ? ` · CGPA: ${edu.cgpa}` : ''}
+              </p>
+              <p class="text-sm text-[var(--color-prose-body)] leading-relaxed mb-5">
+                {edu.description}
+              </p>
+              <div class="mt-auto pt-4 border-t border-[var(--color-border)]">
+                <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--color-text-secondary)] mb-2.5 m-0">
+                  Relevant Academic Areas
+                </p>
+                <ul class="flex flex-wrap gap-1.5 list-none pl-0 m-0">
+                  {edu.coursework.map((course) => (
+                    <li class="badge-mono">{course}</li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          ))
+        }
+      </section>
+
+      <section
+        class="pt-12 border-t border-[var(--color-border)]"
+        aria-labelledby="publications-heading"
+      >
+        <h2 id="publications-heading" class="text-2xl font-semibold mb-5">Research Publication</h2>
+        {
+          SITE.author.publications.map((pub) => (
+            <article class="surface-card p-6 sm:p-7">
+              <h3 class="text-xl font-semibold leading-snug mb-2">{pub.title}</h3>
+              <p class="text-sm font-medium text-[var(--color-text)] mb-0.5 m-0">{pub.journal}</p>
+              <p class="font-mono text-xs text-[var(--color-text-secondary)] mb-4 m-0">
+                {pub.citation}
+              </p>
+              <div class="space-y-2.5 text-sm sm:text-[0.96rem] text-[var(--color-prose-body)] leading-relaxed max-w-4xl mb-5">
+                {pub.summary.map((paragraph) => (
+                  <p class="m-0">{paragraph}</p>
+                ))}
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-4 border-t border-[var(--color-border)]">
+                <ul class="flex flex-wrap gap-1.5 list-none pl-0 m-0" aria-label="Research areas">
+                  {pub.areas.map((area) => (
+                    <li class="badge-mono">{area}</li>
+                  ))}
+                </ul>
+                <a
+                  href={pub.doiUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-secondary text-sm shrink-0"
+                >
+                  Read Research Publication ↗
+                </a>
+              </div>
+            </article>
+          ))
+        }
+      </section>
+
+      <section
+        id="technical-interests"
+        class="pt-12 border-t border-[var(--color-border)] scroll-mt-24"
+        aria-labelledby="interests-heading"
+      >
+        <h2 id="interests-heading" class="text-2xl font-semibold mb-5">Technical Interests</h2>
+        <div class="grid gap-5 md:grid-cols-2">
+          {
+            SITE.author.interests.map((interest) => (
+              <article class="surface-card p-6 flex flex-col h-full">
+                <p class="font-mono text-xs text-[var(--color-accent)] mb-2 m-0">
+                  {interest.number}.
+                </p>
+                <h3 class="text-lg font-semibold mb-3">{interest.title}</h3>
+                <div class="space-y-2.5 text-sm text-[var(--color-prose-body)] leading-relaxed flex-1">
+                  {interest.paragraphs.map((paragraph) => (
+                    <p class="m-0">{paragraph}</p>
+                  ))}
+                </div>
+                <ul class="mt-4 pt-4 border-t border-[var(--color-border)] flex flex-wrap gap-1.5 list-none pl-0 m-0">
+                  {interest.areas.map((area) => (
+                    <li class="badge-mono">{area}</li>
+                  ))}
+                </ul>
+              </article>
+            ))
+          }
+        </div>
+      </section>
+
+      <section
+        class="pt-12 border-t border-[var(--color-border)]"
+        aria-labelledby="contact-heading"
+      >
+        <h2 id="contact-heading" class="text-2xl font-semibold mb-3">
+          {SITE.author.contactHeading}
+        </h2>
+        <div
+          class="space-y-2.5 text-sm sm:text-base text-[var(--color-prose-body)] leading-relaxed max-w-2xl mb-5"
+        >
+          {SITE.author.contactParagraphs.map((paragraph) => <p class="m-0">{paragraph}</p>)}
+        </div>
+        <div class="flex flex-wrap gap-3">
+          {
+            SITE.social.email && (
+              <a href={`mailto:${SITE.social.email}`} class="btn-primary text-sm">
+                {SITE.social.email}
+              </a>
+            )
+          }
+          {
+            SITE.social.linkedin && (
+              <a
+                href={SITE.social.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-secondary text-sm"
+              >
+                LinkedIn ↗
+              </a>
+            )
+          }
+          {
+            SITE.social.github && (
+              <a
+                href={SITE.social.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-secondary text-sm"
+              >
+                GitHub ↗
+              </a>
+            )
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+</BaseLayout>

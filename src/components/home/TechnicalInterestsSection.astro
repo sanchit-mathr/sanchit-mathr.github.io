@@ -1,0 +1,158 @@
+---
+const compactInterests = [
+  {
+    title: 'Application Security',
+    description:
+      'Web applications, API security, authentication, authorization and security assessments.',
+    icon: 'shield',
+  },
+  {
+    title: 'Security Engineering & Automation',
+    description: 'Python, security tooling, workflow automation and backend systems.',
+    icon: 'cog',
+  },
+  {
+    title: 'Security Operations & Detection Engineering',
+    description: 'Splunk, Sysmon, endpoint telemetry, threat detection and incident investigation.',
+    icon: 'activity',
+  },
+  {
+    title: 'Network & Cloud Security',
+    description:
+      'Network analysis, infrastructure security, cloud architecture and access controls.',
+    icon: 'network',
+  },
+  {
+    title: 'Software Quality Engineering',
+    description:
+      'Functional testing, regression testing, test automation and defect investigation.',
+    icon: 'check',
+  },
+  {
+    title: 'Digital Forensics & Research',
+    description: 'Digital evidence, forensic investigations, privacy and cybersecurity research.',
+    icon: 'search',
+  },
+] as const;
+---
+
+<section
+  class="py-9 sm:py-11 border-b border-[var(--color-border)]"
+  aria-labelledby="technical-interests-heading"
+>
+  <div class="site-container">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-5">
+      <h2 id="technical-interests-heading" class="text-xl sm:text-2xl font-semibold m-0">
+        Technical Interests
+      </h2>
+      <a href="/about#technical-interests" class="text-sm font-medium no-underline hover:underline">
+        View technical background →
+      </a>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        compactInterests.map((item) => (
+          <article class="surface-card p-5 flex flex-col gap-2 h-full">
+            <div class="flex items-center gap-2.5">
+              <span
+                class="inline-flex items-center justify-center w-7 h-7 rounded border border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-[var(--color-accent)] shrink-0"
+                aria-hidden="true"
+              >
+                {item.icon === 'shield' && (
+                  <svg
+                    class="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+                  </svg>
+                )}
+                {item.icon === 'cog' && (
+                  <svg
+                    class="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="16 18 22 12 16 6" />
+                    <polyline points="8 6 2 12 8 18" />
+                  </svg>
+                )}
+                {item.icon === 'activity' && (
+                  <svg
+                    class="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
+                  </svg>
+                )}
+                {item.icon === 'network' && (
+                  <svg
+                    class="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <rect x="16" y="16" width="6" height="6" rx="1" />
+                    <rect x="2" y="16" width="6" height="6" rx="1" />
+                    <rect x="9" y="2" width="6" height="6" rx="1" />
+                    <path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" />
+                    <path d="M12 12V8" />
+                  </svg>
+                )}
+                {item.icon === 'check' && (
+                  <svg
+                    class="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M9 11l3 3L22 4" />
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                  </svg>
+                )}
+                {item.icon === 'search' && (
+                  <svg
+                    class="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                )}
+              </span>
+              <h3 class="text-[0.98rem] font-semibold leading-snug m-0">{item.title}</h3>
+            </div>
+            <p class="text-sm text-[var(--color-prose-body)] leading-relaxed m-0">
+              {item.description}
+            </p>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>

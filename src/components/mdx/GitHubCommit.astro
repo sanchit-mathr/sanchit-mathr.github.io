@@ -1,0 +1,38 @@
+---
+import { isSafeHref } from '@/utils/urls';
+
+interface Props {
+  repoUrl: string;
+  sha: string;
+  message: string;
+  date?: string;
+}
+
+const { repoUrl, sha, message, date } = Astro.props;
+const cleanRepo = repoUrl.replace(/\/+$/, '');
+const commitUrl = `${cleanRepo}/commit/${encodeURIComponent(sha)}`;
+const shortSha = sha.slice(0, 7);
+const safe = isSafeHref(commitUrl);
+---
+
+<div class="my-4 surface-card px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+  <div class="min-w-0 space-y-0.5">
+    <p class="text-[var(--color-text)] font-medium m-0 truncate">{message}</p>
+    {date && <p class="text-xs font-mono text-[var(--color-text-secondary)] m-0">{date}</p>}
+  </div>
+  {
+    safe ? (
+      <a
+        href={commitUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="badge-mono no-underline hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] transition-colors"
+        aria-label={`View commit ${shortSha} on GitHub`}
+      >
+        {shortSha}
+      </a>
+    ) : (
+      <span class="badge-mono">{shortSha}</span>
+    )
+  }
+</div>

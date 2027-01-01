@@ -1,0 +1,155 @@
+---
+import type { BlogEntry, ProjectEntry } from '@/utils/content';
+import { getProjectSlug } from '@/utils/content';
+import StatusBadge from '@/components/projects/StatusBadge.astro';
+
+interface Props {
+  project: ProjectEntry;
+  relatedPosts?: BlogEntry[];
+  journeyHref?: string;
+}
+
+const { project, journeyHref } = Astro.props;
+const slug = getProjectSlug(project);
+
+const metadata = [
+  { label: 'Started', value: 'November 2026' },
+  { label: 'Type', value: 'Independent Security Engineering Project' },
+  { label: 'Architecture', value: 'Local-first' },
+  { label: 'Backend', value: 'Python, FastAPI' },
+  { label: 'Frontend', value: 'React, TypeScript' },
+  { label: 'Database', value: 'SQLite' },
+];
+---
+
+<section
+  class="py-9 sm:py-11 border-b border-[var(--color-border)]"
+  aria-labelledby="featured-project-heading"
+>
+  <div class="site-container">
+    <div class="flex flex-wrap items-baseline justify-between gap-2 mb-5">
+      <h2 id="featured-project-heading" class="text-xl sm:text-2xl font-semibold m-0">
+        Featured Project
+      </h2>
+      <a href="/projects" class="text-sm font-medium no-underline hover:underline">
+        All projects →
+      </a>
+    </div>
+
+    <div class="surface-card p-5 sm:p-7">
+      <div class="grid gap-7 lg:grid-cols-12 items-center">
+        <div class="lg:col-span-6 space-y-4">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span
+              class="font-mono text-[11px] uppercase tracking-wider text-[var(--color-text-secondary)]"
+            >
+              {project.data.category}
+            </span>
+            <StatusBadge status={project.data.status} label={project.data.statusLabel} />
+          </div>
+
+          <div>
+            <h3 class="text-2xl sm:text-[1.75rem] font-semibold m-0 mb-1">
+              <a
+                href={`/projects/${slug}`}
+                class="no-underline text-[var(--color-text)] hover:text-[var(--color-accent)] transition-colors"
+              >
+                {project.data.name}
+              </a>
+            </h3>
+            {
+              project.data.subtitle && (
+                <p class="text-sm sm:text-[0.95rem] font-medium text-[var(--color-accent)] m-0">
+                  {project.data.subtitle}
+                </p>
+              )
+            }
+          </div>
+
+          <div
+            class="space-y-2.5 text-sm sm:text-[0.94rem] text-[var(--color-prose-body)] leading-relaxed"
+          >
+            <p class="m-0">
+              Vulnivity is a local-first web application security assessment workspace designed to
+              centralize authorized assessment workflows, asset inventory, scope management,
+              execution monitoring, findings, evidence and reporting.
+            </p>
+            <p class="m-0">
+              The project explores the engineering challenges behind building a reliable security
+              application, including asynchronous execution, database concurrency, application
+              architecture and automated testing.
+            </p>
+          </div>
+
+          <dl
+            class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2.5 pt-3 border-t border-[var(--color-border)] text-xs m-0"
+          >
+            {
+              metadata.map((item) => (
+                <div>
+                  <dt class="font-mono text-[10px] uppercase tracking-wider text-[var(--color-text-secondary)]">
+                    {item.label}
+                  </dt>
+                  <dd class="text-[var(--color-text)] font-medium mt-0.5 m-0">{item.value}</dd>
+                </div>
+              ))
+            }
+          </dl>
+
+          <div class="pt-2 flex flex-wrap gap-2">
+            <a href={`/projects/${slug}`} class="btn-primary text-[13px] py-2 px-3">
+              Explore Project
+            </a>
+            {
+              journeyHref && (
+                <a href={journeyHref} class="btn-secondary text-[13px] py-2 px-3">
+                  Read Development Journey
+                </a>
+              )
+            }
+            {
+              project.data.githubUrl && (
+                <a
+                  href={project.data.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-secondary text-[13px] py-2 px-3"
+                >
+                  GitHub Repository ↗
+                </a>
+              )
+            }
+          </div>
+        </div>
+
+        {
+          project.data.cover && (
+            <div class="lg:col-span-6">
+              <button
+                type="button"
+                class="block w-full p-0 border-0 bg-transparent cursor-zoom-in rounded-md group"
+                data-lightbox-image
+                data-src={project.data.cover}
+                data-alt={project.data.coverAlt ?? project.data.name}
+                data-caption="Vulnivity — Assets & Identified Technologies workspace (click to zoom)"
+              >
+                <span class="sr-only">Enlarge screenshot of {project.data.name}</span>
+                <img
+                  src={project.data.cover}
+                  alt={project.data.coverAlt ?? project.data.name}
+                  class="w-full h-auto rounded-md border border-[var(--color-border-strong)] group-hover:border-[var(--color-accent)] transition-colors"
+                  loading="eager"
+                  fetchpriority="high"
+                  decoding="async"
+                />
+              </button>
+              <p class="mt-2 text-xs font-mono text-[var(--color-text-secondary)] text-right m-0">
+                Click screenshot to enlarge
+              </p>
+            </div>
+          )
+        }
+      </div>
+    </div>
+  </div>
+</section>

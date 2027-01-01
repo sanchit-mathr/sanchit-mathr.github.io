@@ -1,0 +1,110 @@
+---
+name: 'SauceDemo QA Project'
+slug: 'saucedemo-qa-project'
+shortDescription: 'Designed manual test cases and automated browser tests for an e-commerce application, covering authentication, product browsing, cart management and checkout workflows using Python, Selenium and Pytest.'
+category: 'Software Quality Engineering'
+status: 'In Development'
+statusLabel: 'Manual Suite Published'
+githubUrl: 'https://github.com/sanchit-mathr/SauceDemo-QA-Project'
+featured: false
+showOnHome: true
+order: 4
+techStack:
+  - 'Python'
+  - 'Selenium WebDriver'
+  - 'Pytest'
+  - 'Manual Testing'
+  - 'Regression Testing'
+  - 'Test Case Design'
+  - 'Git'
+---
+
+import Note from '@/components/mdx/Note.astro';
+
+<Note title="Repository Verification Note">
+  This page reflects the files currently committed in the public GitHub repository:
+  <code>README.md</code> and <code>SauceDemo_Manual_Testing_Project_Full.csv</code>. The README
+  also documents an intended Selenium WebDriver / Pytest automation folder layout and HTML report
+  outputs, but those script and report files are not currently published in the repository. No test
+  counts, pass/fail rates, defect counts, or CI/CD integrations are claimed here.
+</Note>
+
+## Project Overview
+
+The SauceDemo QA Project explores end-to-end quality assurance workflows against the public
+[SauceDemo e-commerce web application](https://www.saucedemo.com/). The repository documents
+structured manual test case design alongside a planned Python automation layout using Selenium
+WebDriver and Pytest.
+
+## Objectives
+
+- Design structured manual test cases covering core e-commerce user flows.
+- Record preconditions, step-by-step actions, expected results, actual outcomes, severity, and bug references consistently.
+- Practice defect documentation and negative testing across login, product browsing, cart, and checkout scenarios.
+- Outline an organized repository structure separating manual artifacts, automation scripts, and execution reports.
+
+## Application Under Test
+
+**SauceDemo (Swag Labs)** (`https://www.saucedemo.com/`), a public practice e-commerce storefront
+commonly used to exercise browser-based functional testing, negative validation, and regression
+workflows.
+
+## Manual Testing Methodology
+
+The published CSV artifact (`SauceDemo_Manual_Testing_Project_Full.csv`) organizes test scenarios
+into structured spreadsheet columns:
+
+- `Test Case ID` and `Module / Feature`
+- `Test Scenario` and `Preconditions`
+- `Test Steps`
+- `Expected Result` and `Actual Result`
+- `Status`, `Severity`, and `Bug ID / Comments`
+
+Sample documented scenarios include valid login, invalid password, locked-out user, blank fields,
+password masking, session expiry, product sorting (`A-Z`, `Z-A`, price low-high/high-low), broken
+image checks, and single/multiple add-to-cart flows.
+
+## Automated Testing Methodology
+
+The repository `README.md` outlines a Python automation structure targeting **Selenium WebDriver**
+and **Pytest** with modular script files (`test_login.py`, `test_add_to_cart.py`,
+`test_checkout.py`), a `requirements.txt` file, and HTML report output (`pytest-report.html`).
+Those automation script files and generated report artifacts are not currently committed to the
+public repository.
+
+## Functional Coverage
+
+Documented functional areas in the repository cover:
+
+- **Authentication / Login:** positive and negative credential validation, locked user handling, field masking, and session behavior.
+- **Product Browsing:** page load, product detail views, sorting options, filtering, and image integrity checks.
+- **Add to Cart:** adding single and multiple products and verifying cart state.
+- **Checkout:** listed as a target workflow in the repository overview.
+
+## Test Documentation
+
+Published documentation currently consists of:
+
+- `README.md` — project overview, tools list, and intended folder structure.
+- `SauceDemo_Manual_Testing_Project_Full.csv` — tabular manual test case and bug-reference log (with spreadsheet-based bug tracking noted in the README).
+
+## Technology Stack
+
+- Python
+- Selenium WebDriver *(documented in README)*
+- Pytest *(documented in README)*
+- Manual Testing
+- Regression Testing
+- Test Case Design
+- Git & GitHub
+
+## Challenges and Learning
+
+- Keeping documentation aligned with repository contents: the README describes a nested folder structure (`Manual_Testing/`, `Automation_Testing/`, `Reports/`), while the public branch currently hosts only the root README and CSV file.
+- Auditing exported test spreadsheets for duplicate scenario entries before publishing summary counts or defect totals.
+- Separating documented automation plans from committed, runnable code so reviewers can evaluate the exact artifact present.
+
+## GitHub Repository
+
+Explore the published files and README at
+[github.com/sanchit-mathr/SauceDemo-QA-Project](https://github.com/sanchit-mathr/SauceDemo-QA-Project).

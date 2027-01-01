@@ -1,0 +1,46 @@
+---
+import type { BlogEntry } from '@/utils/content';
+import { getBlogSlug } from '@/utils/content';
+
+interface Props {
+  prev: BlogEntry | null;
+  next: BlogEntry | null;
+}
+
+const { prev, next } = Astro.props;
+---
+
+{
+  (prev || next) && (
+    <nav aria-label="Previous and next articles" class="grid gap-4 sm:grid-cols-2 my-10">
+      <div>
+        {prev && (
+          <a
+            href={`/blog/${getBlogSlug(prev)}`}
+            class="surface-card p-5 block h-full no-underline hover:border-[var(--color-accent)] transition-colors"
+          >
+            <span class="font-mono text-xs text-[var(--color-text-secondary)]">
+              ← Previous article
+            </span>
+            <span class="block mt-1.5 font-display font-semibold text-[var(--color-text)]">
+              {prev.data.title}
+            </span>
+          </a>
+        )}
+      </div>
+      <div>
+        {next && (
+          <a
+            href={`/blog/${getBlogSlug(next)}`}
+            class="surface-card p-5 block h-full text-right no-underline hover:border-[var(--color-accent)] transition-colors"
+          >
+            <span class="font-mono text-xs text-[var(--color-text-secondary)]">Next article →</span>
+            <span class="block mt-1.5 font-display font-semibold text-[var(--color-text)]">
+              {next.data.title}
+            </span>
+          </a>
+        )}
+      </div>
+    </nav>
+  )
+}

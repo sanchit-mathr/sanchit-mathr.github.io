@@ -1,0 +1,70 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import HeroSection from '@/components/home/HeroSection.astro';
+import FeaturedProjectSection from '@/components/home/FeaturedProjectSection.astro';
+import LatestArticlesSection from '@/components/home/LatestArticlesSection.astro';
+import SelectedProjectsSection from '@/components/home/SelectedProjectsSection.astro';
+import TechnicalInterestsSection from '@/components/home/TechnicalInterestsSection.astro';
+import BackgroundSummarySection from '@/components/home/BackgroundSummarySection.astro';
+import InterestsAndContactSection from '@/components/home/InterestsAndContactSection.astro';
+import { SITE } from '@/config';
+import {
+  getAllProjects,
+  getBlogSlug,
+  getProjectSlug,
+  getPublishedBlogPosts,
+  getVisibleBlogPosts,
+} from '@/utils/content';
+import { buildPersonJsonLd, buildWebSiteJsonLd } from '@/utils/seo';
+
+const allProjects = await getAllProjects();
+const publishedPosts = await getPublishedBlogPosts();
+const visiblePosts = await getVisibleBlogPosts();
+
+const featuredProject =
+  allProjects.find((project) => project.data.featured) ?? allProjects[0] ?? null;
+
+const selectedProjects = allProjects.filter(
+  (project) =>
+    project.data.showOnHome &&
+    (!featuredProject || getProjectSlug(project) !== getProjectSlug(featuredProject)),
+);
+
+const featuredRelatedPosts = featuredProject
+  ? publishedPosts.filter((post) => {
+      const projSlug = getProjectSlug(featuredProject);
+      const postSlug = getBlogSlug(post);
+      return (
+        post.data.relatedProjects.includes(projSlug) ||
+        featuredProject.data.relatedArticles.includes(postSlug)
+      );
+    })
+  : [];
+
+const journeyVisible = visiblePosts.some((post) => getBlogSlug(post) === 'building-vulnivity');
+const journeyHref = journeyVisible ? '/blog/building-vulnivity' : undefined;
+
+const latestPosts = publishedPosts.slice(0, 3);
+---
+
+<BaseLayout
+  title={SITE.title}
+  description={SITE.description}
+  jsonLd={[buildPersonJsonLd(), buildWebSiteJsonLd()]}
+>
+  <HeroSection />
+  {
+    featuredProject && (
+      <FeaturedProjectSection
+        project={featuredProject}
+        relatedPosts={featuredRelatedPosts}
+        journeyHref={journeyHref}
+      />
+    )
+  }
+  <LatestArticlesSection posts={latestPosts} />
+  <SelectedProjectsSection projects={selectedProjects} />
+  <TechnicalInterestsSection />
+  <BackgroundSummarySection />
+  <InterestsAndContactSection />
+</BaseLayout>

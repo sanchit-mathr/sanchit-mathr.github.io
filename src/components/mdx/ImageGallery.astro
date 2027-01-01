@@ -1,0 +1,50 @@
+---
+interface GalleryImage {
+  src: string;
+  alt: string;
+  caption?: string;
+}
+
+interface Props {
+  images: GalleryImage[];
+  columns?: 2 | 3;
+}
+
+const { images, columns = 2 } = Astro.props;
+---
+
+<div
+  class:list={[
+    'my-7 grid gap-4',
+    columns === 3 ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2',
+  ]}
+>
+  {
+    images.map((image) => (
+      <figure class="m-0">
+        <button
+          type="button"
+          class="block w-full text-left p-0 border-0 bg-transparent cursor-zoom-in group rounded-md"
+          data-lightbox-image
+          data-src={image.src}
+          data-alt={image.alt}
+          data-caption={image.caption ?? ''}
+          aria-label={`Enlarge image: ${image.alt}`}
+        >
+          <img
+            src={image.src}
+            alt={image.alt}
+            loading="lazy"
+            decoding="async"
+            class="w-full aspect-video object-cover object-left-top rounded-md border border-[var(--color-border)] group-hover:border-[var(--color-accent)] transition-colors"
+          />
+        </button>
+        {image.caption && (
+          <figcaption class="mt-2 text-xs text-[var(--color-text-secondary)]">
+            {image.caption}
+          </figcaption>
+        )}
+      </figure>
+    ))
+  }
+</div>

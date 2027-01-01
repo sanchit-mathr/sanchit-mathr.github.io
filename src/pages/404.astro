@@ -1,0 +1,26 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Page Not Found"
+  description="The requested page could not be found."
+  noindex={true}
+  pagefindIgnore={true}
+>
+  <div class="site-container py-20 sm:py-28">
+    <div class="max-w-xl">
+      <p class="font-mono text-sm text-[var(--color-accent)] mb-3">HTTP 404</p>
+      <h1 class="text-3xl sm:text-5xl font-bold tracking-tight mb-4">Page not found</h1>
+      <p class="text-[var(--color-text-secondary)] leading-relaxed mb-8">
+        The page you requested does not exist, may have moved, or has not been published yet.
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <a href="/" class="btn-primary text-sm">Return Home</a>
+        <a href="/blog" class="btn-secondary text-sm">Browse Blog</a>
+        <a href="/projects" class="btn-secondary text-sm">View Projects</a>
+        <a href="/search" class="btn-secondary text-sm">Search Site</a>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

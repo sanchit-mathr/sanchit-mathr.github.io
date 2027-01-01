@@ -1,0 +1,257 @@
+<dialog
+  id="search-modal"
+  class="site-dialog mt-[8vh] mx-auto"
+  aria-label="Search articles and projects"
+>
+  <div class="p-4 border-b border-[var(--color-border)] flex items-center gap-3">
+    <svg
+      class="w-4 h-4 text-[var(--color-text-secondary)] shrink-0"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="8"></circle>
+      <path d="m21 21-4.3-4.3"></path>
+    </svg>
+    <input
+      id="search-modal-input"
+      type="search"
+      placeholder="Search articles, projects, tags, headings..."
+      autocomplete="off"
+      class="w-full bg-transparent text-[var(--color-text)] placeholder:text-[var(--color-text-secondary)] text-sm sm:text-base focus:outline-none"
+      aria-label="Search query"
+    />
+    <button
+      type="button"
+      data-search-close
+      class="code-copy-btn shrink-0"
+      aria-label="Close search"
+    >
+      Esc
+    </button>
+  </div>
+
+  <div
+    id="search-modal-status"
+    class="px-4 py-3 text-sm text-[var(--color-text-secondary)]"
+    role="status"
+    aria-live="polite"
+  >
+    Type to search published articles and projects.
+  </div>
+
+  <ul
+    id="search-modal-results"
+    class="max-h-[55vh] overflow-y-auto divide-y divide-[var(--color-border)] empty:hidden"
+    role="listbox"
+    aria-label="Search results"
+  >
+  </ul>
+
+  <div
+    class="px-4 py-2.5 border-t border-[var(--color-border)] bg-[var(--color-surface-elevated)] flex items-center justify-between gap-2 text-xs text-[var(--color-text-secondary)] font-mono"
+  >
+    <span>↑↓ navigate · Enter open · Esc close</span>
+    <a href="/search" class="hover:text-[var(--color-accent)]">Open full search page</a>
+  </div>
+</dialog>
+
+<script>
+  interface PagefindResultData {
+    url: string;
+    excerpt: string;
+    meta?: { title?: string; readingTime?: string };
+  }
+
+  interface PagefindInstance {
+    init?: () => Promise<void>;
+    search: (term: string) => Promise<{
+      results: Array<{ data: () => Promise<PagefindResultData> }>;
+    }>;
+  }
+
+  const dialog = document.getElementById('search-modal') as HTMLDialogElement | null;
+  const input = document.getElementById('search-modal-input') as HTMLInputElement | null;
+  const statusEl = document.getElementById('search-modal-status');
+  const resultsEl = document.getElementById('search-modal-results');
+
+  let pagefind: PagefindInstance | null = null;
+  let loadFailed = false;
+  let activeIndex = -1;
+  let searchSeq = 0;
+  let lastTrigger: HTMLElement | null = null;
+
+  const loadPagefind = async () => {
+    if (pagefind || loadFailed) return pagefind;
+    try {
+      const path = '/pagefind/pagefind.js';
+      const mod = (await import(/* @vite-ignore */ path)) as PagefindInstance;
+      if (typeof mod.init === 'function') await mod.init();
+      pagefind = mod;
+      return pagefind;
+    } catch {
+      loadFailed = true;
+      return null;
+    }
+  };
+
+  const updateActiveItem = () => {
+    if (!resultsEl) return;
+    const links = Array.from(resultsEl.querySelectorAll<HTMLAnchorElement>('a'));
+    links.forEach((link, idx) => {
+      const selected = idx === activeIndex;
+      link.setAttribute('aria-selected', String(selected));
+      link.classList.toggle('bg-[var(--color-surface-elevated)]', selected);
+      if (selected) link.scrollIntoView({ block: 'nearest' });
+    });
+  };
+
+  const clearResults = () => {
+    if (resultsEl) resultsEl.innerHTML = '';
+    activeIndex = -1;
+  };
+
+  const runSearch = async (query: string) => {
+    const seq = ++searchSeq;
+    const trimmed = query.trim();
+    clearResults();
+
+    if (!trimmed) {
+      if (statusEl) statusEl.textContent = 'Type to search published articles and projects.';
+      return;
+    }
+
+    const pf = await loadPagefind();
+    if (seq !== searchSeq) return;
+
+    if (!pf) {
+      if (statusEl) {
+        statusEl.textContent =
+          'Search index is generated during production builds. Run npm run build and preview to search indexed content.';
+      }
+      return;
+    }
+
+    if (statusEl) statusEl.textContent = 'Searching...';
+    const response = await pf.search(trimmed);
+    if (seq !== searchSeq) return;
+
+    const items = await Promise.all(response.results.slice(0, 10).map((r) => r.data()));
+    if (seq !== searchSeq) return;
+
+    if (items.length === 0) {
+      if (statusEl) statusEl.textContent = `No results found for "${trimmed}".`;
+      return;
+    }
+
+    if (statusEl) {
+      statusEl.textContent = `${items.length} result${items.length === 1 ? '' : 's'} shown`;
+    }
+
+    if (!resultsEl) return;
+    items.forEach((item, idx) => {
+      const li = document.createElement('li');
+      li.setAttribute('role', 'option');
+      const a = document.createElement('a');
+      a.href = item.url;
+      a.className =
+        'block px-4 py-3 no-underline hover:bg-[var(--color-surface-elevated)] focus:bg-[var(--color-surface-elevated)] transition-colors';
+      a.setAttribute('aria-selected', 'false');
+      a.dataset.resultIndex = String(idx);
+
+      const title = document.createElement('div');
+      title.className = 'font-medium text-[var(--color-text)] text-sm sm:text-base';
+      title.textContent = item.meta?.title ?? item.url;
+
+      a.appendChild(title);
+      if (item.meta?.readingTime) {
+        const meta = document.createElement('div');
+        meta.className = 'font-mono text-[11px] text-[var(--color-accent)] mt-0.5';
+        meta.textContent = item.meta.readingTime;
+        a.appendChild(meta);
+      }
+
+      const excerpt = document.createElement('p');
+      excerpt.className = 'mt-1 text-xs sm:text-sm text-[var(--color-text-secondary)] line-clamp-2';
+      // Pagefind generates sanitized excerpts containing only <mark> tags.
+      excerpt.innerHTML = item.excerpt;
+
+      a.appendChild(excerpt);
+      li.appendChild(a);
+      resultsEl.appendChild(li);
+    });
+  };
+
+  const openModal = (trigger?: HTMLElement) => {
+    if (!dialog) return;
+    lastTrigger = trigger ?? (document.activeElement as HTMLElement | null);
+    if (!dialog.open) dialog.showModal();
+    input?.focus();
+    void loadPagefind();
+  };
+
+  const closeModal = () => {
+    if (!dialog) return;
+    if (dialog.open) dialog.close();
+    if (lastTrigger && typeof lastTrigger.focus === 'function') {
+      lastTrigger.focus();
+    }
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-search-open]').forEach((btn) => {
+    btn.addEventListener('click', () => openModal(btn));
+  });
+
+  dialog?.querySelector('[data-search-close]')?.addEventListener('click', closeModal);
+
+  dialog?.addEventListener('click', (event) => {
+    if (event.target === dialog) closeModal();
+  });
+
+  dialog?.addEventListener('close', () => {
+    if (lastTrigger && typeof lastTrigger.focus === 'function') {
+      lastTrigger.focus();
+    }
+  });
+
+  document.documentElement.dataset.searchReady = 'true';
+
+  let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+  input?.addEventListener('input', () => {
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      void runSearch(input.value);
+    }, 120);
+  });
+
+  input?.addEventListener('keydown', (event) => {
+    const links = resultsEl ? Array.from(resultsEl.querySelectorAll<HTMLAnchorElement>('a')) : [];
+    if (event.key === 'ArrowDown' && links.length > 0) {
+      event.preventDefault();
+      activeIndex = (activeIndex + 1) % links.length;
+      updateActiveItem();
+    } else if (event.key === 'ArrowUp' && links.length > 0) {
+      event.preventDefault();
+      activeIndex = activeIndex <= 0 ? links.length - 1 : activeIndex - 1;
+      updateActiveItem();
+    } else if (event.key === 'Enter' && activeIndex >= 0 && links[activeIndex]) {
+      event.preventDefault();
+      links[activeIndex].click();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      closeModal();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      if (dialog?.open) closeModal();
+      else openModal();
+    }
+  });
+</script>

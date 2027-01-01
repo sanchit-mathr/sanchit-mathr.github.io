@@ -1,0 +1,196 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import { SITE } from '@/config';
+import { buildBreadcrumbJsonLd, resolveCanonicalUrl } from '@/utils/seo';
+
+const breadcrumbs = [
+  { name: 'Home', url: resolveCanonicalUrl('/') },
+  { name: 'Search', url: resolveCanonicalUrl('/search') },
+];
+---
+
+<BaseLayout
+  title="Search"
+  description={`Search published technical articles, project documentation, and tags across ${SITE.title}.`}
+  jsonLd={[buildBreadcrumbJsonLd(breadcrumbs)]}
+  pagefindIgnore={true}
+>
+  <div class="site-container py-12 sm:py-16">
+    <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Search' }]} />
+
+    <div class="max-w-3xl">
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight mb-3">Search</h1>
+      <p class="text-[var(--color-text-secondary)] mb-8">
+        Static full-text search across published articles, project pages, headings, and tags.
+        Powered locally by Pagefind with no external search servers or tracking.
+      </p>
+
+      <form id="page-search-form" class="mb-6" role="search">
+        <label for="page-search-input" class="sr-only">Search query</label>
+        <input
+          id="page-search-input"
+          type="search"
+          name="q"
+          placeholder="Search Vulnivity, SOC, cybersecurity, testing..."
+          autocomplete="off"
+          class="w-full h-12 px-4 rounded-md border border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-text)] placeholder:text-[var(--color-text-secondary)] focus:border-[var(--color-accent)] focus:outline-none text-base"
+        />
+      </form>
+
+      <div
+        id="page-search-status"
+        class="text-sm text-[var(--color-text-secondary)] mb-6"
+        role="status"
+        aria-live="polite"
+      >
+        Enter a keyword to search indexed content. You can also press{' '}
+        <kbd class="badge-mono">Ctrl+K</kbd> anywhere on the site.
+      </div>
+
+      <ul id="page-search-results" class="space-y-4 list-none pl-0"></ul>
+
+      <noscript>
+        <div class="surface-card p-6 mt-6">
+          <p class="text-sm text-[var(--color-text-secondary)] m-0">
+            Interactive search requires JavaScript. Without JavaScript, you can browse{' '}
+            <a href="/blog">all articles</a>, <a href="/archive">the article archive</a>, or{' '}
+            <a href="/projects">all projects</a>.
+          </p>
+        </div>
+      </noscript>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  interface PagefindResultData {
+    url: string;
+    excerpt: string;
+    meta?: { title?: string; readingTime?: string };
+  }
+
+  interface PagefindInstance {
+    init?: () => Promise<void>;
+    search: (term: string) => Promise<{
+      results: Array<{ data: () => Promise<PagefindResultData> }>;
+    }>;
+  }
+
+  const form = document.getElementById('page-search-form') as HTMLFormElement | null;
+  const input = document.getElementById('page-search-input') as HTMLInputElement | null;
+  const statusEl = document.getElementById('page-search-status');
+  const resultsEl = document.getElementById('page-search-results');
+
+  let pagefind: PagefindInstance | null = null;
+  let loadFailed = false;
+  let searchSeq = 0;
+
+  const ensurePagefind = async () => {
+    if (pagefind || loadFailed) return pagefind;
+    try {
+      const path = '/pagefind/pagefind.js';
+      const mod = (await import(/* @vite-ignore */ path)) as PagefindInstance;
+      if (typeof mod.init === 'function') await mod.init();
+      pagefind = mod;
+      return pagefind;
+    } catch {
+      loadFailed = true;
+      return null;
+    }
+  };
+
+  const execute = async (rawQuery: string) => {
+    const seq = ++searchSeq;
+    const query = rawQuery.trim();
+    if (resultsEl) resultsEl.innerHTML = '';
+
+    const params = new URLSearchParams(window.location.search);
+    if (query) params.set('q', query);
+    else params.delete('q');
+    const nextUrl = params.toString()
+      ? `${window.location.pathname}?${params}`
+      : window.location.pathname;
+    window.history.replaceState({}, '', nextUrl);
+
+    if (!query) {
+      if (statusEl) {
+        statusEl.textContent = 'Enter a keyword to search indexed content.';
+      }
+      return;
+    }
+
+    const pf = await ensurePagefind();
+    if (seq !== searchSeq) return;
+
+    if (!pf) {
+      if (statusEl) {
+        statusEl.textContent =
+          'Search index is generated during production builds (npm run build). Preview the built dist/ folder to query the Pagefind index.';
+      }
+      return;
+    }
+
+    if (statusEl) statusEl.textContent = 'Searching...';
+    const response = await pf.search(query);
+    if (seq !== searchSeq) return;
+
+    const items = await Promise.all(response.results.slice(0, 25).map((r) => r.data()));
+    if (seq !== searchSeq) return;
+
+    if (items.length === 0) {
+      if (statusEl) statusEl.textContent = `No results found for "${query}".`;
+      return;
+    }
+
+    if (statusEl) {
+      statusEl.textContent = `Found ${items.length} result${items.length === 1 ? '' : 's'} for "${query}".`;
+    }
+
+    items.forEach((item) => {
+      if (!resultsEl) return;
+      const li = document.createElement('li');
+      li.className = 'surface-card p-5';
+
+      const a = document.createElement('a');
+      a.href = item.url;
+      a.className =
+        'font-display font-semibold text-lg text-[var(--color-text)] hover:text-[var(--color-accent)] no-underline';
+      a.textContent = item.meta?.title ?? item.url;
+
+      const urlLabel = document.createElement('p');
+      urlLabel.className = 'font-mono text-xs text-[var(--color-accent)] mt-1 mb-2 m-0';
+      urlLabel.textContent = item.meta?.readingTime
+        ? `${item.url} · ${item.meta.readingTime}`
+        : item.url;
+
+      const excerpt = document.createElement('p');
+      excerpt.className = 'text-sm text-[var(--color-text-secondary)] leading-relaxed m-0';
+      excerpt.innerHTML = item.excerpt;
+
+      li.appendChild(a);
+      li.appendChild(urlLabel);
+      li.appendChild(excerpt);
+      resultsEl.appendChild(li);
+    });
+  };
+
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    void execute(input?.value ?? '');
+  });
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  input?.addEventListener('input', () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      void execute(input.value);
+    }, 150);
+  });
+
+  const initialQuery = new URLSearchParams(window.location.search).get('q');
+  if (initialQuery && input) {
+    input.value = initialQuery;
+    void execute(initialQuery);
+  }
+</script>

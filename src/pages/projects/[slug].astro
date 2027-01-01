@@ -1,0 +1,133 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import ProjectMetaPanel from '@/components/projects/ProjectMetaPanel.astro';
+import StatusBadge from '@/components/projects/StatusBadge.astro';
+import ArticleCard from '@/components/blog/ArticleCard.astro';
+import ArticleEnhancements from '@/components/blog/ArticleEnhancements.astro';
+import {
+  getAllProjects,
+  getBlogSlug,
+  getProjectSlug,
+  getPublishedBlogPosts,
+} from '@/utils/content';
+import { buildBreadcrumbJsonLd, resolveCanonicalUrl } from '@/utils/seo';
+
+export async function getStaticPaths() {
+  const projects = await getAllProjects();
+  return projects.map((project) => ({
+    params: { slug: getProjectSlug(project) },
+    props: { project },
+  }));
+}
+
+const { project } = Astro.props;
+const slug = getProjectSlug(project);
+const { Content } = await render(project);
+
+const publishedPosts = await getPublishedBlogPosts();
+const relatedPosts = publishedPosts.filter((post) => {
+  const postSlug = getBlogSlug(post);
+  return (
+    project.data.relatedArticles.includes(postSlug) || post.data.relatedProjects.includes(slug)
+  );
+});
+
+const breadcrumbs = [
+  { name: 'Home', url: resolveCanonicalUrl('/') },
+  { name: 'Projects', url: resolveCanonicalUrl('/projects') },
+  { name: project.data.name, url: resolveCanonicalUrl(`/projects/${slug}`) },
+];
+---
+
+<BaseLayout
+  title={project.data.name}
+  description={project.data.shortDescription}
+  ogImage={project.data.cover}
+  ogImageAlt={project.data.coverAlt ?? project.data.name}
+  jsonLd={[buildBreadcrumbJsonLd(breadcrumbs)]}
+>
+  <div class="site-container py-10 sm:py-14">
+    <Breadcrumbs
+      items={[
+        { label: 'Home', href: '/' },
+        { label: 'Projects', href: '/projects' },
+        { label: project.data.name },
+      ]}
+    />
+
+    <header class="mb-10 pb-8 border-b border-[var(--color-border)] max-w-3xl">
+      <div class="flex flex-wrap items-center gap-3 mb-4">
+        <span class="font-mono text-xs uppercase tracking-wider text-[var(--color-text-secondary)]">
+          {project.data.category}
+        </span>
+        <StatusBadge status={project.data.status} label={project.data.statusLabel} />
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight mb-2">{project.data.name}</h1>
+      {
+        project.data.subtitle && (
+          <p class="font-display text-lg sm:text-xl text-[var(--color-accent)] mb-4">
+            {project.data.subtitle}
+          </p>
+        )
+      }
+      <p class="text-base sm:text-lg text-[var(--color-text-secondary)] leading-relaxed">
+        {project.data.shortDescription}
+      </p>
+    </header>
+
+    <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px] items-start">
+      <article class="min-w-0">
+        {
+          project.data.cover && (
+            <figure class="mb-8 mt-0">
+              <button
+                type="button"
+                class="block w-full p-0 border-0 bg-transparent cursor-zoom-in rounded-md"
+                data-lightbox-image
+                data-src={project.data.cover}
+                data-alt={project.data.coverAlt ?? project.data.name}
+                aria-label={`Enlarge screenshot of ${project.data.name}`}
+              >
+                <img
+                  src={project.data.cover}
+                  alt={project.data.coverAlt ?? project.data.name}
+                  class="w-full h-auto rounded-md border border-[var(--color-border)]"
+                />
+              </button>
+            </figure>
+          )
+        }
+
+        <div class="article-prose max-w-[740px]" data-article-body>
+          <Content />
+        </div>
+      </article>
+
+      <div class="lg:sticky lg:top-24">
+        <ProjectMetaPanel project={project} />
+      </div>
+    </div>
+
+    {
+      relatedPosts.length > 0 && (
+        <section
+          class="mt-14 pt-10 border-t border-[var(--color-border)]"
+          aria-labelledby="proj-related-heading"
+        >
+          <h2 id="proj-related-heading" class="text-2xl font-semibold mb-6">
+            Related Articles
+          </h2>
+          <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {relatedPosts.map((post) => (
+              <ArticleCard post={post} />
+            ))}
+          </div>
+        </section>
+      )
+    }
+  </div>
+
+  <ArticleEnhancements />
+</BaseLayout>

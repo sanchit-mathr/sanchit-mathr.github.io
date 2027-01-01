@@ -1,0 +1,51 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumbs from '@/components/common/Breadcrumbs.astro';
+import ArticleCard from '@/components/blog/ArticleCard.astro';
+import { getAllTags, getPostsByTag, getPublishedBlogPosts } from '@/utils/content';
+import { buildBreadcrumbJsonLd, resolveCanonicalUrl } from '@/utils/seo';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedBlogPosts();
+  const tags = getAllTags(posts);
+  return tags.map((tag) => ({
+    params: { tag: tag.slug },
+    props: {
+      tag,
+      posts: getPostsByTag(posts, tag.slug),
+    },
+  }));
+}
+
+const { tag, posts } = Astro.props;
+const breadcrumbs = [
+  { name: 'Home', url: resolveCanonicalUrl('/') },
+  { name: 'Blog', url: resolveCanonicalUrl('/blog') },
+  { name: `#${tag.name}`, url: resolveCanonicalUrl(`/tags/${tag.slug}`) },
+];
+---
+
+<BaseLayout
+  title={`Tag: ${tag.name}`}
+  description={`Published articles tagged with "${tag.name}".`}
+  jsonLd={[buildBreadcrumbJsonLd(breadcrumbs)]}
+>
+  <div class="site-container py-12 sm:py-16">
+    <Breadcrumbs
+      items={[
+        { label: 'Home', href: '/' },
+        { label: 'Blog', href: '/blog' },
+        { label: `#${tag.name}` },
+      ]}
+    />
+
+    <h1 class="text-3xl sm:text-4xl font-bold tracking-tight mb-2">#{tag.name}</h1>
+    <p class="text-[var(--color-text-secondary)] mb-10 font-mono text-sm">
+      {posts.length} published article{posts.length === 1 ? '' : 's'}
+    </p>
+
+    <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {posts.map((post) => <ArticleCard post={post} />)}
+    </div>
+  </div>
+</BaseLayout>

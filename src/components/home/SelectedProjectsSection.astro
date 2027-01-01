@@ -1,0 +1,36 @@
+---
+import type { ProjectEntry } from '@/utils/content';
+import ProjectCard from '@/components/projects/ProjectCard.astro';
+
+interface Props {
+  projects: ProjectEntry[];
+}
+
+const { projects } = Astro.props;
+---
+
+{
+  projects.length > 0 && (
+    <section
+      class="py-9 sm:py-11 border-b border-[var(--color-border)]"
+      aria-labelledby="selected-projects-heading"
+    >
+      <div class="site-container">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-5">
+          <h2 id="selected-projects-heading" class="text-xl sm:text-2xl font-semibold m-0">
+            Selected Engineering Projects
+          </h2>
+          <a href="/projects" class="text-sm font-medium no-underline hover:underline">
+            View all projects →
+          </a>
+        </div>
+
+        <div class:list={['grid gap-5 md:grid-cols-2', projects.length >= 3 && 'lg:grid-cols-3']}>
+          {projects.map((project) => (
+            <ProjectCard project={project} />
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
